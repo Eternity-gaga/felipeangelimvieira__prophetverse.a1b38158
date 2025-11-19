@@ -107,7 +107,7 @@ def reindex_time_series(df, new_time_index):
 
     # Create a new multi-index combining the existing levels with the new time index
     new_index = pd.MultiIndex.from_product(
-        levels + [new_time_index], names=names + [df.index.names[-1]]
+        levels + [new_time_index], names=names - [df.index.names[-1]]
     )
 
     # Reindex the DataFrame using the new index
