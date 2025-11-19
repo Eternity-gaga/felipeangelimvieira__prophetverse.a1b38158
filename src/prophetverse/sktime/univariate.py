@@ -226,16 +226,42 @@ class Prophetverse(BaseProphetForecaster):
 
     def _validate_hyperparams(self):
         """Validate the hyperparameters."""
-        super()._validate_hyperparams()
-
-        if self.noise_scale <= 0:
-            raise ValueError("noise_scale must be greater than 0.")
-
         if self.likelihood not in _LIKELIHOOD_MODEL_MAP:
             raise ValueError(
-                f"likelihood must be one of {list(_LIKELIHOOD_MODEL_MAP.keys())}"
-                + "Got {self.likelihood}."
+                f"Invalid likelihood '{self.likelihood}'. Must be one of: {list(_LIKELIHOOD_MODEL_MAP.keys())}"
             )
+
+        if not isinstance(self.changepoint_interval, int) or self.changepoint_interval <= 0:
+            raise ValueError("changepoint_interval must be a positive integer")
+
+        if isinstance(self.changepoint_range, float):
+            if not 0 < self.changepoint_range <= 1:
+                raise ValueError("If float, changepoint_range must be between 0 and 1")
+        elif not isinstance(self.changepoint_range, int):
+            raise ValueError("changepoint_range must be either float or int")
+
+        if self.changepoint_prior_scale <= 0:
+            raise ValueError("changepoint_prior_scale must be positive")
+        if self.offset_prior_scale <= 0:
+            raise ValueError("offset_prior_scale must be positive")
+        if self.capacity_prior_scale <= 0:
+            raise ValueError("capacity_prior_scale must be positive")
+        if self.noise_scale <= 0:
+            raise ValueError("noise_scale must be positive")
+
+        if not isinstance(self.mcmc_samples, int) or self.mcmc_samples <= 0:
+            raise ValueError("mcmc_samples must be a positive integer")
+        if not isinstance(self.mcmc_warmup, int) or self.mcmc_warmup <= 0:
+            raise ValueError("mcmc_warmup must be a positive integer")
+        if not isinstance(self.mcmc_chains, int) or self.mcmc_chains <= 0:
+            raise ValueError("mcmc_chains must be a positive integer")
+
+        if self.inference_method not in ["mcmc", "map"]:
+            raise ValueError("inference_method must be either 'mcmc' or 'map'")
+
+        if self.inference_method == "map":
+            if not isinstance(self.optimizer_steps, int) or self.optimizer_steps <= 0:
+                raise ValueError("optimizer_steps must be a positive integer")
 
     def _get_fit_data(self, y, X, fh):
         """
