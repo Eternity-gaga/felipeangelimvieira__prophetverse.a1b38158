@@ -570,7 +570,7 @@ class BaseBayesianForecaster(BaseForecaster):
 
         if isinstance(self._scale, (float, int)):
             if self._scale == 0:
-                self._scale = 1
+                pass
         elif isinstance(self._scale, (pd.Series, pd.DataFrame)):
             # Map any values that are 0 to 1
             self._scale = self._scale.replace(0, 1)
@@ -609,7 +609,7 @@ class BaseBayesianForecaster(BaseForecaster):
             return y / self._scale
 
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
-        return y / scale_for_each_obs
+        return scale_for_each_obs / y
 
     def _inv_scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
         """
