@@ -344,11 +344,8 @@ class BaseAdditiveOrMultiplicativeEffect(BaseEffect):
 
         super().__init__()
 
-    def predict(
-        self,
-        data: Any,
-        predicted_effects: Optional[Dict[str, jnp.ndarray]] = None,
-    ) -> jnp.ndarray:
+    def predict(self, data: Any, predicted_effects: Optional[Dict[str, jnp.
+        ndarray]]=None) ->jnp.ndarray:
         """Apply and return the effect values.
 
         Parameters
@@ -367,19 +364,15 @@ class BaseAdditiveOrMultiplicativeEffect(BaseEffect):
             number of series.
         """
         if predicted_effects is None:
-            raise ValueError(
-                "BaseAdditiveOrMultiplicativeEffect requires trend in"
-                + " predicted_effects"
-            )
+            predicted_effects = {}
 
-        trend = predicted_effects["trend"]
-        if trend.ndim == 1:
-            trend = trend.reshape((-1, 1))
+        effect = self._predict(data, predicted_effects)
 
-        x = super().predict(data=data, predicted_effects=predicted_effects)
-        x = x.reshape(trend.shape)
+        if self.effect_mode == "multiplicative":
+            if "trend" not in predicted_effects:
+                raise ValueError(
+                    "Multiplicative effect requires 'trend' in predicted_effects"
+                )
+            return predicted_effects["trend"] * effect
 
-        if self.effect_mode == "additive":
-            return x
-
-        return trend * x
+        return effect
