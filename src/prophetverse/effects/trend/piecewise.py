@@ -234,7 +234,7 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         int
             Number of changepoints per series.
         """
-        return [len(cp) for cp in self._changepoint_ts]
+        return [len(cp_ts) for cp_ts in self._changepoint_ts]
 
     @property
     def n_changepoints(self):
@@ -324,7 +324,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
                 raise ValueError(
                     "No changepoints were generated. Try increasing the changing"
                     + f" the changepoint_range. There are {len(t_scaled)} timepoints "
-                    + f" in the series, changepoint_range is {changepoint_range} and "
                     + f"changepoint_interval is {changepoint_interval}."
                 )
 

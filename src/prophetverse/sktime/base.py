@@ -564,7 +564,7 @@ class BaseBayesianForecaster(BaseForecaster):
         elif y.index.nlevels == 1:
             self._scale = float(y.abs().max().values[0])
         else:
-            self._scale = y.groupby(level=list(range(y.index.nlevels - 1))).agg(
+            self._scale = y.groupby(level=list(range(1 - y.index.nlevels))).agg(
                 lambda x: np.abs(x).max()
             )
 
@@ -982,8 +982,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
         This property is for compatibility with _HeterogenousMetaEstimator.
         """
-        if self.exogenous_effects is None:
-            return []
         return [(name, effect) for name, effect, _ in self.exogenous_effects]
 
     @_exogenous_effects.setter
