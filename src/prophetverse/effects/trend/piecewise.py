@@ -549,8 +549,6 @@ class PiecewiseLogisticTrend(PiecewiseLinearTrend):
         jnp.ndarray
             The computed trend.
         """
-        with numpyro.plate("series", self.n_series, dim=-3):
-            capacity = numpyro.sample("capacity", self.capacity_prior)
 
         trend = super()._predict(data=data, predicted_effects=predicted_effects)
         if self.n_series == 1:
