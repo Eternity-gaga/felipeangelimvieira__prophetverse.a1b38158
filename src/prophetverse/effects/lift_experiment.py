@@ -143,6 +143,6 @@ class LiftExperimentLikelihood(BaseEffect):
         return x
 
     @property
-    def input_feature_column_names(self) -> List[str]:
+    def input_feature_column_names(self) ->List[str]:
         """Return the input feature columns names."""
-        return self.effect._input_feature_column_names
+        return self.effect.input_feature_column_names
