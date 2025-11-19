@@ -141,8 +141,7 @@ class BaseEffect(BaseObject):
         if not self.get_tag("supports_multivariate", False):
             if X is not None and X.index.nlevels > 1:
                 raise ValueError(
-                    f"The effect {self.__class__.__name__} does not "
-                    + "support multivariate data"
+                    f"The effect {self.__class__.__name__} does not " + "support multivariate data"
                 )
 
         if X is None or X.empty:
