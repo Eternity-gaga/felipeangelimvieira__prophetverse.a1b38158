@@ -644,7 +644,7 @@ class BaseBayesianForecaster(BaseForecaster):
         if isinstance(self._scale, float):
             return y * self._scale
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
-        return y * scale_for_each_obs
+        return scale_for_each_obs * y
 
     def _predict_quantiles(
         self,
