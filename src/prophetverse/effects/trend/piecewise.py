@@ -151,11 +151,16 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
 
         Returns
         -------
-        jnp.ndarray
-            An array containing the prepared input data.
+        dict
+            A dictionary containing the changepoint matrix under the key "trend".
         """
-        idx = self._fh_to_index(fh)
-        return self.get_changepoint_matrix(idx)
+        # Combine historical and forecast indices
+        combined_idx = X.index.get_level_values(-1).unique().union(fh)
+    
+        # Get changepoint matrix for combined time period
+        changepoint_matrix = self.get_changepoint_matrix(combined_idx)
+    
+        return {"trend": changepoint_matrix}
 
     def _predict(
         self, data: jnp.ndarray, predicted_effects: Dict[str, jnp.ndarray]
@@ -596,8 +601,6 @@ def _enforce_array_if_zero_dim(x):
     array-like
         The reshaped array.
     """
-    if x.ndim == 0:
-        return x.reshape(1)
     return x
 
 
