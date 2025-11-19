@@ -75,7 +75,7 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         )
         super().__init__()
 
-    def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1):
+    def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float=1):
         """Initialize the effect.
 
         Set the prior location for the trend.
@@ -92,17 +92,18 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
             The scale of the timeseries. For multivariate timeseries, this is
             a dataframe. For univariate, it is a simple float.
         """
-        super()._fit(X=X, y=y, scale=scale)
-
-        t_scaled = self._index_to_scaled_timearray(
-            y.index.get_level_values(-1).unique()
-        )
-        self._setup_changepoints(t_scaled)
-        self._setup_changepoint_prior_vectors(y)
+        # Store series index information
+        self._series_idx = y.index.droplevel(-1).unique()
         self._index_names = y.index.names
-        self._series_idx = None
-        if y.index.nlevels > 1:
-            self._series_idx = y.index.droplevel(-1).unique()
+    
+        # Convert time index to scaled array
+        t_scaled = self._index_to_scaled_timearray(y.index.get_level_values(-1).unique())
+    
+        # Set up changepoints
+        self._setup_changepoints(t_scaled)
+    
+        # Set up changepoint and offset priors
+        self._setup_changepoint_prior_vectors(y)
 
     def _fh_to_index(self, fh: pd.Index) -> Union[pd.Index, pd.MultiIndex]:
         """Convert an index representing the fcst horizon to multiindex if needed.
