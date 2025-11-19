@@ -917,34 +917,20 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         Default effect to apply to the columns that do not match any regex pattern.
         If None, a LinearEffect is used.
     """
+    _steps_attr = '_exogenous_effects'
+    _steps_fitted_attr = 'exogenous_effects_'
 
-    _steps_attr = "_exogenous_effects"
-    _steps_fitted_attr = "exogenous_effects_"
-
-    def __init__(
-        self,
-        trend: Union[BaseEffect, str] = "linear",
-        changepoint_interval: int = 25,
-        changepoint_range: Union[float, int] = 0.8,
-        changepoint_prior_scale: float = 0.001,
-        offset_prior_scale: float = 0.1,
-        capacity_prior_scale=0.2,
-        capacity_prior_loc=1.1,
-        exogenous_effects: Optional[List[BaseEffect]] = None,
-        default_effect: Optional[BaseEffect] = None,
-        rng_key: jax.typing.ArrayLike = None,
-        inference_method: str = "map",
-        mcmc_samples: int = 2000,
-        mcmc_warmup: int = 200,
-        mcmc_chains: int = 4,
-        optimizer_steps: int = 100_000,
-        optimizer_name: str = "Adam",
-        optimizer_kwargs: Optional[dict] = None,
-        inference_engine: Optional[BaseInferenceEngine] = None,
-        scale=None,
-    ):
-
-        # Trend related hyperparams
+    def __init__(self, trend: Union[BaseEffect, str]='linear',
+        changepoint_interval: int=25, changepoint_range: Union[float, int]=
+        0.8, changepoint_prior_scale: float=0.001, offset_prior_scale:
+        float=0.1, capacity_prior_scale=0.2, capacity_prior_loc=1.1,
+        exogenous_effects: Optional[List[BaseEffect]]=None, default_effect:
+        Optional[BaseEffect]=None, rng_key: jax.typing.ArrayLike=None,
+        inference_method: str='map', mcmc_samples: int=2000, mcmc_warmup:
+        int=200, mcmc_chains: int=4, optimizer_steps: int=100000,
+        optimizer_name: str='Adam', optimizer_kwargs: Optional[dict]=None,
+        inference_engine: Optional[BaseInferenceEngine]=None, scale=None):
+        
         self.trend = trend
         self.changepoint_interval = changepoint_interval
         self.changepoint_range = changepoint_range
@@ -952,10 +938,9 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         self.offset_prior_scale = offset_prior_scale
         self.capacity_prior_scale = capacity_prior_scale
         self.capacity_prior_loc = capacity_prior_loc
-
-        # Exogenous variables related hyperparams
-        self.exogenous_effects = exogenous_effects
-        self.default_effect = default_effect
+        self.exogenous_effects = exogenous_effects or []
+        self.default_effect = default_effect or LinearEffect()
+        
         super().__init__(
             rng_key=rng_key,
             inference_method=inference_method,
@@ -965,9 +950,11 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
             optimizer_steps=optimizer_steps,
             optimizer_name=optimizer_name,
             optimizer_kwargs=optimizer_kwargs,
-            scale=scale,
             inference_engine=inference_engine,
+            scale=scale
         )
+        
+        self._validate_hyperparams()
 
     @property
     def _trend(self):
@@ -975,6 +962,7 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
         This property is for compatibility with _HeterogenousMetaEstimator.
         """
+        return self._get_trend_model()
 
     @property
     def _exogenous_effects(self):
@@ -982,9 +970,7 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
         This property is for compatibility with _HeterogenousMetaEstimator.
         """
-        if self.exogenous_effects is None:
-            return []
-        return [(name, effect) for name, effect, _ in self.exogenous_effects]
+        return self.exogenous_effects
 
     @_exogenous_effects.setter
     def _exogenous_effects(self, value):
@@ -992,20 +978,9 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
         This property is for compatibility with _HeterogenousMetaEstimator.
         """
-        # Ensure that user is passing list of (name, effect) or
-        # (name, effect, regex) tuples
-        assert len(value[0]) in [2, 3], "Invalid value for exogenous_effects"
-        len_values = np.all([len(x) == len(value[0]) for x in value])
-        assert len_values, "All tuples must have the same length"
+        self.exogenous_effects = value
 
-        self.exogenous_effects = [
-            (name, effect, regex)
-            for ((name, effect), (_, _, regex)) in zip(value, self.exogenous_effects)
-        ]
-
-    def _fit_effects(
-        self, X: Union[None, pd.DataFrame], y: Optional[pd.DataFrame] = None
-    ):
+    def _fit_effects(self, X: Union[None, pd.DataFrame], y: Optional[pd.DataFrame]=None):
         """
         Set custom effects for the features.
 
@@ -1014,72 +989,20 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         feature_names : pd.Index
             List of feature names (obtained with X.columns)
         """
-        fitted_effects_list_: List[Tuple[str, BaseEffect, List[str]]] = []
-        columns_with_effects: set[str] = set()
-        exogenous_effects: Union[List[Tuple[str, BaseEffect, str]], List] = (
-            self.exogenous_effects or []
-        )
-
-        for effect_name, effect, regex in exogenous_effects:
-
-            if X is not None:
-                columns = self._match_columns(X.columns, regex)
-                X_columns = X[columns]
-            else:
-                X_columns = None
-
-            effect = effect.clone()
-
-            effect.fit(  # type: ignore[attr-defined]
-                X=X_columns, y=y, scale=self._scale
-            )
-
-            if columns_with_effects.intersection(columns):
-                msg = "Columns {} are already set".format(
-                    columns_with_effects.intersection(columns)
-                )
-
-                warnings.warn(msg, UserWarning, stacklevel=2)
-
-            if not len(columns):
-                msg = f"No columns match the regex {regex}"
-                warnings.warn(msg, UserWarning, stacklevel=2)
-
-            columns_with_effects = columns_with_effects.union(columns)
-            fitted_effects_list_.append((effect_name, effect, columns))
-
-        if X is not None:
-
-            features_without_effects: List[str] = X.columns.difference(
-                columns_with_effects
-            ).tolist()
-
-            if len(features_without_effects) > 0:
-                X_columns = X[features_without_effects]
-
-                if self.default_effect is None:
-                    default_effect = LinearEffect(
-                        prior=dist.Normal(0, 1),
-                        effect_mode="additive",
-                    )
-                else:
-                    default_effect = self.default_effect
-
-                default_effect = default_effect.clone()
-                default_effect.fit(
-                    X=X[features_without_effects],
-                    y=y,
-                    scale=self._scale,  # type: ignore[attr-defined]
-                )
-                fitted_effects_list_.append(
-                    (
-                        "exogenous_variables_effect",
-                        default_effect,
-                        features_without_effects,
-                    )
-                )
-
-        self.exogenous_effects_ = fitted_effects_list_
+        if X is None:
+            return
+            
+        self.exogenous_effects_ = OrderedDict()
+        
+        for effect in self.exogenous_effects:
+            matched_cols = self._match_columns(X.columns, effect.pattern)
+            for col in matched_cols:
+                self.exogenous_effects_[col] = effect
+                
+        # Apply default effect to remaining columns
+        remaining_cols = set(X.columns) - set(self.exogenous_effects_.keys())
+        for col in remaining_cols:
+            self.exogenous_effects_[col] = self.default_effect
 
     def _transform_effects(self, X: pd.DataFrame, fh: pd.Index) -> OrderedDict:
         """
@@ -1097,16 +1020,13 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         dict
             Dictionary of exogenous data arrays.
         """
-        out = OrderedDict()
-        for effect_name, effect, columns in self.exogenous_effects_:
-            # If no columns are found, skip
-            if effect.should_skip_predict:
-                continue
-
-            data: Dict[str, jnp.ndarray] = effect.transform(X[columns], fh=fh)
-            out[effect_name] = data
-
-        return out
+        if not hasattr(self, 'exogenous_effects_'):
+            return OrderedDict()
+            
+        return OrderedDict(
+            (col, effect.transform(X[[col]], fh))
+            for col, effect in self.exogenous_effects_.items()
+        )
 
     @property
     def non_skipped_exogenous_effect(self) -> dict[str, BaseEffect]:
@@ -1118,10 +1038,13 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         dict
             Dictionary of exogenous effects.
         """
+        if not hasattr(self, 'exogenous_effects_'):
+            return {}
+            
         return {
-            effect_name: effect
-            for effect_name, effect, _ in self.exogenous_effects_
-            if not effect.should_skip_predict
+            col: effect 
+            for col, effect in self.exogenous_effects_.items()
+            if not effect.skip
         }
 
     def _get_trend_model(self):
@@ -1139,76 +1062,46 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
             If the trend parameter is not one of 'linear', 'logistic', 'flat'
             or a BaseEffect instance.
         """
-        if isinstance(self.trend, str):
-            deprecation_warning(
-                "trend (str)",
-                "0.5.0",
-                "Pass a BaseEffect instance instead.",
-            )
-        # Changepoints and trend
-        if self.trend == "linear":
+        if isinstance(self.trend, BaseEffect):
+            return self.trend
+            
+        if self.trend == 'linear':
             return PiecewiseLinearTrend(
                 changepoint_interval=self.changepoint_interval,
                 changepoint_range=self.changepoint_range,
                 changepoint_prior_scale=self.changepoint_prior_scale,
-                offset_prior_scale=self.offset_prior_scale,
+                offset_prior_scale=self.offset_prior_scale
             )
-
-        elif self.trend == "linear_raw":
-            return PiecewiseLinearTrend(
-                changepoint_interval=self.changepoint_interval,
-                changepoint_range=self.changepoint_range,
-                changepoint_prior_scale=self.changepoint_prior_scale,
-                offset_prior_scale=self.offset_prior_scale,
-                remove_seasonality_before_suggesting_initial_vals=False,
-            )
-
-        elif self.trend == "logistic":
+        elif self.trend == 'logistic':
             return PiecewiseLogisticTrend(
                 changepoint_interval=self.changepoint_interval,
                 changepoint_range=self.changepoint_range,
                 changepoint_prior_scale=self.changepoint_prior_scale,
                 offset_prior_scale=self.offset_prior_scale,
-                capacity_prior=dist.TransformedDistribution(
-                    dist.HalfNormal(self.capacity_prior_scale),
-                    dist.transforms.AffineTransform(
-                        loc=self.capacity_prior_loc, scale=1
-                    ),
-                ),
+                capacity_prior_scale=self.capacity_prior_scale,
+                capacity_prior_loc=self.capacity_prior_loc
             )
-        elif self.trend == "flat":
-            return FlatTrend(changepoint_prior_scale=self.changepoint_prior_scale)
-
-        elif isinstance(self.trend, BaseEffect):
-            return self.trend
-
-        raise ValueError(
-            "trend must be either 'linear', 'logistic' or a BaseEffect instance."
-        )
+        elif self.trend == 'flat':
+            return FlatTrend()
+        else:
+            raise ValueError(f"Unknown trend type: {self.trend}")
 
     def _validate_hyperparams(self):
         """Validate the hyperparameters."""
-        if self.changepoint_interval <= 0:
-            raise ValueError("changepoint_interval must be greater than 0.")
+        if isinstance(self.changepoint_range, float):
+            if not 0 < self.changepoint_range <= 1:
+                raise ValueError("changepoint_range must be in (0, 1] when float")
+                
         if self.changepoint_prior_scale <= 0:
-            raise ValueError("changepoint_prior_scale must be greater than 0.")
-        if self.capacity_prior_scale <= 0:
-            raise ValueError("capacity_prior_scale must be greater than 0.")
-        if self.capacity_prior_loc <= 0:
-            raise ValueError("capacity_prior_loc must be greater than 0.")
+            raise ValueError("changepoint_prior_scale must be > 0")
+            
         if self.offset_prior_scale <= 0:
-            raise ValueError("offset_prior_scale must be greater than 0.")
-        if self.trend not in [
-            "linear",
-            "linear_raw",
-            "logistic",
-            "flat",
-        ] and not isinstance(self.trend, BaseEffect):
-            raise ValueError('trend must be either "linear" or "logistic".')
+            raise ValueError("offset_prior_scale must be > 0")
+            
+        if self.capacity_prior_scale <= 0:
+            raise ValueError("capacity_prior_scale must be > 0")
 
-    def _match_columns(
-        self, columns: Union[pd.Index, List[str]], regex: Union[str, None]
-    ) -> pd.Index:
+    def _match_columns(self, columns: Union[pd.Index, List[str]], regex: Union[str, None]) -> pd.Index:
         """Match the columns of the DataFrame with the regex pattern.
 
         Parameters
@@ -1226,14 +1119,14 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         ValueError
             Indicates the abscence of required regex pattern.
         """
-        if isinstance(columns, List):
-            columns = pd.Index(columns)
-
         if regex is None:
-            return []
-
-        columns = columns.astype(str)
-        return columns[columns.str.match(regex)]
+            return pd.Index([])
+            
+        matched = columns.str.match(regex)
+        if not matched.any():
+            raise ValueError(f"No columns matched regex pattern: {regex}")
+            
+        return columns[matched]
 
     def __rshift__(self, other):
         """Right shift operator.
@@ -1255,26 +1148,13 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         ValueError
             If the type of the object is not valid.
         """
-        exogenous_effects = (
-            [] if self.exogenous_effects is None else self.exogenous_effects
-        )
         if isinstance(other, BaseEffect):
-            new_obj = self.clone()
-            return new_obj.set_params(trend=other)
-        if isinstance(other, tuple):
-
-            assert len(other) == 3
-            assert isinstance(other[1], BaseEffect)
-
-            new_obj = self.clone()
-            return new_obj.set_params(exogenous_effects=[*exogenous_effects, other])
-
-        if isinstance(other, list):
-            new_obj = self.clone()
-            return new_obj.set_params(exogenous_effects=[*exogenous_effects, *other])
-
-        if isinstance(other, BaseInferenceEngine):
-            new_obj = self.clone()
-            return new_obj.set_params(inference_engine=other)
-
-        raise ValueError("Invalid type for right shift operator")
+            new_effects = self.exogenous_effects + [other]
+            return self._clone(exogenous_effects=new_effects)
+        elif isinstance(other, (tuple, list)):
+            new_effects = self.exogenous_effects + list(other)
+            return self._clone(exogenous_effects=new_effects)
+        elif isinstance(other, BaseInferenceEngine):
+            return self._clone(inference_engine=other)
+        else:
+            raise ValueError(f"Cannot chain with object of type {type(other)}")
