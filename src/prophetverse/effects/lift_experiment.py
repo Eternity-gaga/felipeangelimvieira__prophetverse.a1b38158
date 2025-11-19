@@ -33,19 +33,12 @@ class LiftExperimentLikelihood(BaseEffect):
 
     _tags = {"skip_predict_if_no_match": False, "supports_multivariate": False}
 
-    def __init__(
-        self,
-        effect: BaseEffect,
-        lift_test_results: pd.DataFrame,
-        prior_scale: float,
-    ):
-
+    def __init__(self, effect: BaseEffect, lift_test_results: pd.DataFrame,
+        prior_scale: float):
+        """TODO: Implement this function"""
         self.effect = effect
         self.lift_test_results = lift_test_results
         self.prior_scale = prior_scale
-
-        assert self.prior_scale > 0, "prior_scale must be greater than 0"
-
         super().__init__()
 
     def fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1):
