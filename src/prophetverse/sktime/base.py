@@ -1226,8 +1226,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         ValueError
             Indicates the abscence of required regex pattern.
         """
-        if isinstance(columns, List):
-            columns = pd.Index(columns)
 
         if regex is None:
             return []
