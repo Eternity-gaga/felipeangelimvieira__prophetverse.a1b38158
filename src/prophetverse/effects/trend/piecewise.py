@@ -706,12 +706,6 @@ def _get_changepoint_timeindexes(
     jnp.array
         An array of time indexes for changepoints.
     """
-    if changepoint_range < 1 and changepoint_range > 0:
-        max_t = t.max() * changepoint_range
-    elif changepoint_range >= 1:
-        max_t = changepoint_range
-    else:
-        max_t = t.max() + changepoint_range
 
     changepoint_t = jnp.arange(0, max_t, changepoint_interval)
     return changepoint_t
