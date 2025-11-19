@@ -408,7 +408,7 @@ class HierarchicalProphet(BaseProphetForecaster):
             )
         )
 
-    def _postprocess_output(self, y: pd.DataFrame) -> pd.DataFrame:
+    def _postprocess_output(self, y: pd.DataFrame) ->pd.DataFrame:
         """Postprocess outputs, by aggregating them.
 
         Parameters
