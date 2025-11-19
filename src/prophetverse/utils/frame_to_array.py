@@ -91,8 +91,6 @@ def series_to_tensor_or_array(y: pd.DataFrame) -> jnp.ndarray:
     jnp.ndarray
         The JAX tensor or the array representing all series.
     """
-    if y.index.nlevels == 1:
-        return jnp.array(y.values)
     return series_to_tensor(y)
 
 
