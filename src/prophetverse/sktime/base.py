@@ -468,10 +468,6 @@ class BaseBayesianForecaster(BaseForecaster):
         pandas.DataFrame
             A DataFrame containing the predicted samples for all sites.
         """
-        if self._is_vectorized:
-            return self._vectorize_predict_method(
-                "predict_all_sites_samples", X=X, fh=fh
-            )
 
         predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
 
@@ -792,9 +788,6 @@ class BaseBayesianForecaster(BaseForecaster):
         """
         import arviz as az
 
-        if var_names is None:
-            var_names = self.var_names
-
         return az.plot_trace(
             az.from_numpyro(self.inference_engine_.mcmc_),
             var_names=var_names,
@@ -1109,7 +1102,7 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         return out
 
     @property
-    def non_skipped_exogenous_effect(self) -> dict[str, BaseEffect]:
+    def non_skipped_exogenous_effect(self) ->dict[str, BaseEffect]:
         """
         Return exogenous effect dictionary.
 
