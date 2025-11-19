@@ -234,7 +234,7 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         int
             Number of changepoints per series.
         """
-        return [len(cp) for cp in self._changepoint_ts]
+        return [len(cp_ts) for cp_ts in self._changepoint_ts]
 
     @property
     def n_changepoints(self):

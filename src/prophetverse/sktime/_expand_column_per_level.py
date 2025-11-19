@@ -38,7 +38,7 @@ class ExpandColumnPerLevel(BaseTransformer):
         self.columns_regex = columns_regex
         super().__init__()
 
-    def fit(self, X: pd.DataFrame, y: Optional[pd.DataFrame] = None):
+    def fit(self, X: pd.DataFrame, y: Optional[pd.DataFrame]=None):
         """
         Fit the transformer to the input data.
 
@@ -47,37 +47,19 @@ class ExpandColumnPerLevel(BaseTransformer):
         X : pd.DataFrame
             The input data.
         y : pd.Series or None
-            The target variable. Not used in this transformer.
+                The target variable. Not used in this transformer.
 
         Returns
         -------
         self : ExpandColumnPerLevel
             The fitted transformer object.
         """
-        regex_patterns = [re.compile(str(pattern)) for pattern in self.columns_regex]
-        self.matched_columns_ = {
-            col
-            for col in X.columns
-            for pattern in regex_patterns
-            if pattern.match(str(col))
-        }
-
-        self.new_columns_ = {}
-        # Ensure identifiers are tuples
-        if X.index.nlevels == 1:
-            self.skip_transform_ = True
-            self.series_identifiers_ = None
-            self.new_columns_ = {col: col for col in self.matched_columns_}
-            return self
-
-        self.skip_transform_ = False
-        self.series_identifiers_ = [
-            idx if isinstance(idx, tuple) else (idx,)
-            for idx in X.index.droplevel(-1).unique()
-        ]
-        for identifier in self.series_identifiers_:
-            for col in self.matched_columns_:
-                self.new_columns_[self.get_col_name(col, identifier)] = col
+        matched_columns = set()
+        for pattern in self.columns_regex:
+            matched_columns.update(
+                [col for col in X.columns if re.match(pattern, col)]
+            )
+        self.matched_columns_ = matched_columns
         return self
 
     @classmethod

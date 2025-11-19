@@ -168,9 +168,6 @@ class BaseBayesianForecaster(BaseForecaster):
         optimizer_name = self.optimizer_name
         rng_key = self.rng_key
 
-        if rng_key is None:
-            rng_key = jax.random.PRNGKey(24)
-
         if optimizer_kwargs is None:
             optimizer_kwargs = {"step_size": 1e-4}
         if optimizer_name is None:
@@ -564,7 +561,7 @@ class BaseBayesianForecaster(BaseForecaster):
         elif y.index.nlevels == 1:
             self._scale = float(y.abs().max().values[0])
         else:
-            self._scale = y.groupby(level=list(range(y.index.nlevels - 1))).agg(
+            self._scale = y.groupby(level=list(range(1 - y.index.nlevels))).agg(
                 lambda x: np.abs(x).max()
             )
 
