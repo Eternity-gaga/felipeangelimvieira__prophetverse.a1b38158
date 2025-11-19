@@ -76,38 +76,31 @@ class BaseBayesianForecaster(BaseForecaster):
         "enforce_index_type": [pd.Period, pd.DatetimeIndex],
     }
 
-    def __init__(
-        self,
-        rng_key: jax.typing.ArrayLike = None,
-        inference_method: str = "map",
-        mcmc_samples: int = 2000,
-        mcmc_warmup: int = 200,
-        mcmc_chains: int = 4,
-        optimizer_steps: int = 100_000,
-        optimizer_name: str = "Adam",
-        optimizer_kwargs: Optional[dict] = None,
-        scale=None,
-        inference_engine: Optional[BaseInferenceEngine] = None,
-        *args,
-        **kwargs,
-    ):
-
+    def __init__(self, rng_key: jax.typing.ArrayLike=None, inference_method:
+        str='map', mcmc_samples: int=2000, mcmc_warmup: int=200, mcmc_chains:
+        int=4, optimizer_steps: int=100000, optimizer_name: str='Adam',
+        optimizer_kwargs: Optional[dict]=None, scale=None, inference_engine:
+        Optional[BaseInferenceEngine]=None, *args, **kwargs):
+        """Initialize the Bayesian forecaster with inference configuration."""
+        super().__init__(*args, **kwargs)
+    
         self.rng_key = rng_key
+        self.inference_method = inference_method
         self.mcmc_samples = mcmc_samples
         self.mcmc_warmup = mcmc_warmup
         self.mcmc_chains = mcmc_chains
-        self.inference_method = inference_method
         self.optimizer_steps = optimizer_steps
         self.optimizer_name = optimizer_name
         self.optimizer_kwargs = optimizer_kwargs
         self.scale = scale
+        self._scale = None
         self.inference_engine = inference_engine
-        super().__init__()
-
-        if self.inference_engine is not None:
-            self._inference_engine = self.inference_engine
-        else:
+    
+        # Initialize inference engine if not provided
+        if inference_engine is None:
             self._inference_engine = self._get_inference_engine()
+        else:
+            self._inference_engine = inference_engine
 
     def _get_inference_engine(self):
         """Temporarily return the inference engine.
