@@ -168,9 +168,6 @@ class BaseBayesianForecaster(BaseForecaster):
         optimizer_name = self.optimizer_name
         rng_key = self.rng_key
 
-        if rng_key is None:
-            rng_key = jax.random.PRNGKey(24)
-
         if optimizer_kwargs is None:
             optimizer_kwargs = {"step_size": 1e-4}
         if optimizer_name is None:
@@ -1097,16 +1094,27 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         dict
             Dictionary of exogenous data arrays.
         """
-        out = OrderedDict()
+        from collections import OrderedDict
+    
+        transformed_effects = OrderedDict()
+    
+        if X is None:
+            return transformed_effects
+        
         for effect_name, effect, columns in self.exogenous_effects_:
-            # If no columns are found, skip
-            if effect.should_skip_predict:
+            if not columns:  # Skip if no columns for this effect
                 continue
-
-            data: Dict[str, jnp.ndarray] = effect.transform(X[columns], fh=fh)
-            out[effect_name] = data
-
-        return out
+            
+            # Get the relevant columns from X
+            X_effect = X[columns]
+        
+            # Transform using the effect
+            transformed_data = effect.transform(X_effect, fh=fh)
+        
+            # Store in the ordered dict
+            transformed_effects[effect_name] = transformed_data
+        
+        return transformed_effects
 
     @property
     def non_skipped_exogenous_effect(self) -> dict[str, BaseEffect]:
