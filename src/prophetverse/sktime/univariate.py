@@ -205,17 +205,6 @@ class Prophetverse(BaseProphetForecaster):
         self._validate_hyperparams()
 
     @property
-    def model(self):
-        """Return the model function.
-
-        Returns
-        -------
-        Callable
-            A function that can be passed to Numpyro samplers.
-        """
-        return _LIKELIHOOD_MODEL_MAP[self.likelihood]
-
-    @property
     def _likelihood_is_discrete(self) -> bool:
         """Skip scaling if the likelihood is discrete.
 
@@ -223,6 +212,38 @@ class Prophetverse(BaseProphetForecaster):
         create non-integer values.
         """
         return self.likelihood in _DISCRETE_LIKELIHOODS
+
+    @classmethod
+    def get_test_params(cls, parameter_set="default"):  # pragma: no cover
+        """Params to be used in sktime unit tests.
+
+        Parameters
+        ----------
+        parameter_set : str, optional
+            The parameter set to be used (ignored in this implementation)
+
+        Returns
+        -------
+        List[dict[str, int]]
+            A list of dictionaries containing the test parameters.
+        """
+        from prophetverse.effects.trend import FlatTrend
+        from prophetverse.engine import MCMCInferenceEngine
+
+        params = [
+            {
+                "optimizer_steps": 1,
+                "inference_method": "map",
+            },
+            {
+                "inference_engine": MCMCInferenceEngine(
+                    num_chains=1, num_samples=1, num_warmup=1
+                ),
+                "trend": FlatTrend(),
+            },
+        ]
+
+        return params
 
     def _validate_hyperparams(self):
         """Validate the hyperparameters."""
@@ -236,6 +257,17 @@ class Prophetverse(BaseProphetForecaster):
                 f"likelihood must be one of {list(_LIKELIHOOD_MODEL_MAP.keys())}"
                 + "Got {self.likelihood}."
             )
+
+    @property
+    def model(self):
+        """Return the model function.
+
+        Returns
+        -------
+        Callable
+            A function that can be passed to Numpyro samplers.
+        """
+        return _LIKELIHOOD_MODEL_MAP[self.likelihood]
 
     def _get_fit_data(self, y, X, fh):
         """
@@ -343,38 +375,6 @@ class Prophetverse(BaseProphetForecaster):
             trend_data=trend_data,
             **self.fit_and_predict_data_,
         )
-
-    @classmethod
-    def get_test_params(cls, parameter_set="default"):  # pragma: no cover
-        """Params to be used in sktime unit tests.
-
-        Parameters
-        ----------
-        parameter_set : str, optional
-            The parameter set to be used (ignored in this implementation)
-
-        Returns
-        -------
-        List[dict[str, int]]
-            A list of dictionaries containing the test parameters.
-        """
-        from prophetverse.effects.trend import FlatTrend
-        from prophetverse.engine import MCMCInferenceEngine
-
-        params = [
-            {
-                "optimizer_steps": 1,
-                "inference_method": "map",
-            },
-            {
-                "inference_engine": MCMCInferenceEngine(
-                    num_chains=1, num_samples=1, num_warmup=1
-                ),
-                "trend": FlatTrend(),
-            },
-        ]
-
-        return params
 
 
 class Prophet(Prophetverse):
@@ -498,30 +498,14 @@ class Prophet(Prophetverse):
     >>> model.predict(fh=[1, 2, 3])
     """
 
-    def __init__(
-        self,
-        changepoint_interval=25,
-        changepoint_range=0.8,
-        changepoint_prior_scale=0.001,
-        offset_prior_scale=0.1,
-        feature_transformer=None,
-        capacity_prior_scale=0.2,
-        capacity_prior_loc=1.1,
-        noise_scale=0.05,
-        trend="logistic",
-        mcmc_samples=2000,
-        mcmc_warmup=200,
-        mcmc_chains=4,
-        inference_method="map",
-        optimizer_name="Adam",
-        optimizer_kwargs=None,
-        optimizer_steps=100_000,
-        exogenous_effects=None,
-        default_effect=None,
-        scale=None,
-        rng_key=None,
-    ):
-
+    def __init__(self, changepoint_interval=25, changepoint_range=0.8,
+        changepoint_prior_scale=0.001, offset_prior_scale=0.1,
+        feature_transformer=None, capacity_prior_scale=0.2, capacity_prior_loc=
+        1.1, noise_scale=0.05, trend='logistic', mcmc_samples=2000, mcmc_warmup
+        =200, mcmc_chains=4, inference_method='map', optimizer_name='Adam',
+        optimizer_kwargs=None, optimizer_steps=100000, exogenous_effects=None,
+        default_effect=None, scale=None, rng_key=None):
+        """Initialize the Prophet model with normal likelihood."""
         super().__init__(
             changepoint_interval=changepoint_interval,
             changepoint_range=changepoint_range,

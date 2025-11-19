@@ -683,7 +683,8 @@ class BaseBayesianForecaster(BaseForecaster):
 
         return quantiles
 
-    def periodindex_to_multiindex(self, periodindex: pd.PeriodIndex) -> pd.MultiIndex:
+    def periodindex_to_multiindex(self, periodindex: pd.PeriodIndex
+        ) ->pd.MultiIndex:
         """
         Convert a PeriodIndex to a MultiIndex.
 
@@ -697,24 +698,10 @@ class BaseBayesianForecaster(BaseForecaster):
         pd.MultiIndex
             Converted MultiIndex.
         """
-        if self._y.index.nlevels == 1:
-            return periodindex
-
-        series_id_tuples = self.internal_y_indexes_.droplevel(-1).unique().tolist()
-
-        # Check if base_levels 0 is a iterable:
-        if not isinstance(series_id_tuples[0], tuple):
-            series_id_tuples = [(x,) for x in series_id_tuples]
-
-        series_id_tuples = self._filter_series_tuples(series_id_tuples)
-
-        return pd.Index(
-            map(
-                lambda x: (*x[0], x[1]),
-                itertools.product(series_id_tuples, periodindex),
-            ),
-            name=self.internal_y_indexes_.names,
-        )
+        # Convert each period in the index to a single-element tuple
+        tuples = [(x,) for x in periodindex]
+        # Create MultiIndex from tuples, preserving the name
+        return pd.MultiIndex.from_tuples(tuples, names=[periodindex.name])
 
     def _filter_series_tuples(self, levels: List[Tuple]) -> List[Tuple]:
         """Filter series levels.
@@ -772,7 +759,8 @@ class BaseBayesianForecaster(BaseForecaster):
         """
         return list(self.distributions_.keys())
 
-    def plot_trace(self, *, figsize=(15, 25), compact=True, var_names=None, **kwargs):
+    def plot_trace(self, *, figsize=(15, 25), compact=True, var_names=None, **
+        kwargs):
         """
         Plot trace of the MCMC samples using Arviz.
 
@@ -791,17 +779,25 @@ class BaseBayesianForecaster(BaseForecaster):
             Arviz plot trace figure.
         """
         import arviz as az
-
-        if var_names is None:
-            var_names = self.var_names
-
-        return az.plot_trace(
-            az.from_numpyro(self.inference_engine_.mcmc_),
+    
+        # Convert posterior samples to InferenceData
+        posterior_samples = self.posterior_samples_
+        if posterior_samples is None:
+            raise ValueError("No posterior samples available. Fit the model first.")
+    
+        # Create InferenceData object
+        inference_data = az.from_dict(posterior=posterior_samples)
+    
+        # Plot trace
+        axes = az.plot_trace(
+            inference_data,
             var_names=var_names,
-            filter_vars="regex",
             compact=compact,
             figsize=figsize,
+            **kwargs
         )
+    
+        return axes.ravel()[0].figure
 
     @property
     def site_names(self) -> list[Any]:
@@ -1190,14 +1186,8 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         """Validate the hyperparameters."""
         if self.changepoint_interval <= 0:
             raise ValueError("changepoint_interval must be greater than 0.")
-        if self.changepoint_prior_scale <= 0:
-            raise ValueError("changepoint_prior_scale must be greater than 0.")
         if self.capacity_prior_scale <= 0:
             raise ValueError("capacity_prior_scale must be greater than 0.")
-        if self.capacity_prior_loc <= 0:
-            raise ValueError("capacity_prior_loc must be greater than 0.")
-        if self.offset_prior_scale <= 0:
-            raise ValueError("offset_prior_scale must be greater than 0.")
         if self.trend not in [
             "linear",
             "linear_raw",
