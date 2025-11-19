@@ -330,7 +330,7 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
 
         self._changepoint_ts = changepoint_ts
 
-    def _setup_changepoint_prior_vectors(self, y: pd.DataFrame) -> None:
+    def _setup_changepoint_prior_vectors(self, y: pd.DataFrame) ->None:
         """
         Set up the changepoint prior vectors for the model.
 
@@ -343,17 +343,19 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         -------
             None
         """
-        if self.remove_seasonality_before_suggesting_initial_vals:
-            detrender = Detrender()
-            y = y - detrender.fit_transform(y)
-
-        self._global_rates, self._offset_prior_loc = (
-            self._suggest_global_trend_and_offset(y)
+        global_rates, offset_loc = self._suggest_global_trend_and_offset(y)
+    
+        # Set offset priors
+        self._offset_prior_loc = offset_loc
+        self._offset_prior_scale = _to_list_if_scalar(
+            self.offset_prior_scale, self.n_series
         )
-        self._changepoint_prior_loc, self._changepoint_prior_scale = (
-            self._get_changepoint_prior_vectors(global_rates=self._global_rates)
-        )
-        self._offset_prior_scale = self.offset_prior_scale
+    
+        # Set changepoint priors
+        (
+            self._changepoint_prior_loc,
+            self._changepoint_prior_scale,
+        ) = self._get_changepoint_prior_vectors(global_rates)
 
     def _get_changepoint_prior_vectors(
         self,
