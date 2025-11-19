@@ -6,9 +6,8 @@ import jax.numpy as jnp
 from numpy.typing import NDArray
 
 
-def matrix_multiplication(
-    data: Union[jnp.ndarray, NDArray], coefficients: Union[jnp.ndarray, NDArray]
-) -> Union[jnp.ndarray, NDArray]:
+def matrix_multiplication(data: Union[jnp.ndarray, NDArray], coefficients:
+    Union[jnp.ndarray, NDArray]) ->Union[jnp.ndarray, NDArray]:
     """Perform matrix multiplication between two matrixes.
 
     Parameters
@@ -23,7 +22,7 @@ def matrix_multiplication(
     Union[jnp.ndarray, NDArray]
         Matrix multiplication between data and coefficients.
     """
-    return data @ coefficients.reshape((-1, 1))
+    return data @ coefficients
 
 
 def _exponent_safe(data: Union[jnp.ndarray, NDArray], exponent: float) -> jnp.ndarray:
