@@ -263,6 +263,9 @@ class HierarchicalProphet(BaseProphetForecaster):
         )
 
         if self._has_exogenous_variables:
+            self._exogenous_effects_and_columns = {}
+            exogenous_data = {}
+        else:
             shared_features = self.shared_features
             if shared_features is None:
                 shared_features = []
@@ -271,10 +274,6 @@ class HierarchicalProphet(BaseProphetForecaster):
                 X_bottom.columns.difference(shared_features).to_list()
             ).fit(X_bottom)
             X_bottom = self.expand_columns_transformer_.transform(X_bottom)
-
-        else:
-            self._exogenous_effects_and_columns = {}
-            exogenous_data = {}
 
         # Trend model
         self.trend_model_ = self._get_trend_model()
