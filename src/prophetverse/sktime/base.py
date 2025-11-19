@@ -255,7 +255,7 @@ class BaseBayesianForecaster(BaseForecaster):
         NotImplementedError
             If the method is not implemented by the subclass.
         """
-        raise NotImplementedError("Must be implemented by subclass")
+        raise NotImplementedError("Subclasses must implement the model method")
 
     def _fit(self, y, X, fh):
         """
