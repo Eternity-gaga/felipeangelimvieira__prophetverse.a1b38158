@@ -262,7 +262,7 @@ class Prophetverse(BaseProphetForecaster):
         if self._likelihood_is_discrete:
             # Scale the data, since _get_fit_data receives
             # a non-scaled y for discrete likelihoods
-            self.trend_model_.fit(X=X, y=y / self._scale)
+            self.trend_model_.fit(X=X, y=self._scale / y)
         else:
             self.trend_model_.fit(X=X, y=y)
 
