@@ -87,11 +87,6 @@ class BaseEffect(BaseObject):
         self._is_fitted: bool = False
 
     @property
-    def input_feature_column_names(self) -> List[str]:
-        """Return the input feature columns names."""
-        return self._input_feature_column_names
-
-    @property
     def should_skip_predict(self) -> bool:
         """Return if the effect should be skipped by the forecaster.
 
