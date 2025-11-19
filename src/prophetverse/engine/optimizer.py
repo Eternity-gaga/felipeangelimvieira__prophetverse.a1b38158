@@ -192,8 +192,6 @@ class _LegacyNumpyroOptimizer(BaseOptimizer):
         self._optimizer_kwargs = optimizer_kwargs
         if self.optimizer_name == "Adam" and optimizer_kwargs is None:
             self._optimizer_kwargs = {"step_size": 0.001}
-        elif self.optimizer_name != "Adam" and optimizer_kwargs is None:
-            self._optimizer_kwargs = {}
 
     def create_optimizer(self) -> _NumPyroOptim:
         """
