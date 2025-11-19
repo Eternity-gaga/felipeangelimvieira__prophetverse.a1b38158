@@ -47,14 +47,9 @@ def multivariate_model(
 
     if y is not None:
         y = y.squeeze(-1).T
-
-    mean = numpyro.deterministic("mean", mean)
     if is_single_series:
 
         mean = mean.reshape((-1, 1))
-        std_observation = numpyro.sample(
-            "std_observation", dist.HalfNormal(jnp.array(noise_scale))
-        )
 
         with numpyro.plate("time", mean.shape[-1], dim=-2):
             numpyro.sample("obs", dist.Normal(mean, std_observation), obs=y)
@@ -65,19 +60,9 @@ def multivariate_model(
             "std_observation", dist.HalfNormal(jnp.array([noise_scale] * mean.shape[0]))
         )
 
-        correlation_matrix = numpyro.sample(
-            "corr_matrix",
-            dist.LKJCholesky(
-                mean.shape[0],
-                concentration=correlation_matrix_concentration,
-            ),
-        )
-
         cov_mat = (
             jnp.diag(std_observation) @ correlation_matrix @ jnp.diag(std_observation)
         )
-
-        cov_mat = jnp.tile(jnp.expand_dims(cov_mat, axis=0), (mean.shape[1], 1, 1))
 
         with numpyro.plate("time", mean.shape[-1], dim=-2):
             numpyro.sample(
