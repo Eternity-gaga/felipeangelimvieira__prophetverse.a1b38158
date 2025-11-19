@@ -34,8 +34,6 @@ class LogEffect(BaseAdditiveOrMultiplicativeEffect):
         scale_prior: Optional[Distribution] = None,
         rate_prior: Optional[Distribution] = None,
     ):
-        self.scale_prior = scale_prior or dist.Gamma(1, 1)
-        self.rate_prior = rate_prior or dist.Gamma(1, 1)
         super().__init__(effect_mode=effect_mode)
 
     def _predict(  # type: ignore[override]
