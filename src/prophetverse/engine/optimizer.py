@@ -185,8 +185,6 @@ class _LegacyNumpyroOptimizer(BaseOptimizer):
         optimizer_kwargs : dict, optional
             Keyword arguments to pass to the optimizer. Default is None.
         """
-        self.optimizer_name = optimizer_name
-        self.optimizer_kwargs = optimizer_kwargs
         super().__init__()
 
         self._optimizer_kwargs = optimizer_kwargs
