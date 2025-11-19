@@ -168,9 +168,6 @@ class BaseBayesianForecaster(BaseForecaster):
         optimizer_name = self.optimizer_name
         rng_key = self.rng_key
 
-        if rng_key is None:
-            rng_key = jax.random.PRNGKey(24)
-
         if optimizer_kwargs is None:
             optimizer_kwargs = {"step_size": 1e-4}
         if optimizer_name is None:
