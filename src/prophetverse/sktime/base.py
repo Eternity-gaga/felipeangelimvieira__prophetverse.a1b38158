@@ -399,9 +399,8 @@ class BaseBayesianForecaster(BaseForecaster):
         """
         return y
 
-    def _get_predictive_samples_dict(
-        self, fh: ForecastingHorizon, X: Optional[pd.DataFrame] = None
-    ) -> dict[str, jnp.ndarray]:
+    def _get_predictive_samples_dict(self, fh: ForecastingHorizon, X: Optional[
+        pd.DataFrame]=None) ->dict[str, jnp.ndarray]:
         """
         Return a dictionary of predictive samples for each time series.
 
@@ -419,13 +418,11 @@ class BaseBayesianForecaster(BaseForecaster):
             data. The keys are the names of the time series, and the values are NumPy
             arrays representing the predictive samples.
         """
-        if not isinstance(fh, ForecastingHorizon):
-            fh = self._check_fh(fh)
-
         predict_data = self._get_predict_data(X=X, fh=fh)
-
-        predictive_samples_ = self.inference_engine_.predict(**predict_data)
-        return predictive_samples_
+        predictive_samples = self.inference_engine_.predictive(
+            self.model, **predict_data
+        )
+        return predictive_samples
 
     def predict_all_sites_samples(self, fh, X=None):
         """
@@ -575,7 +572,7 @@ class BaseBayesianForecaster(BaseForecaster):
             # Map any values that are 0 to 1
             self._scale = self._scale.replace(0, 1)
 
-    def _scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
+    def _scale_y(self, y: pd.DataFrame) ->pd.DataFrame:
         """
         Scales the input DataFrame y (divide it by the scaling factor).
 
@@ -607,7 +604,6 @@ class BaseBayesianForecaster(BaseForecaster):
 
         if isinstance(self._scale, float):
             return y / self._scale
-
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
         return y / scale_for_each_obs
 
@@ -791,9 +787,6 @@ class BaseBayesianForecaster(BaseForecaster):
             Arviz plot trace figure.
         """
         import arviz as az
-
-        if var_names is None:
-            var_names = self.var_names
 
         return az.plot_trace(
             az.from_numpyro(self.inference_engine_.mcmc_),
