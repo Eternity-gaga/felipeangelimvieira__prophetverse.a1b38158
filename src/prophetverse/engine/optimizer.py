@@ -35,7 +35,8 @@ class BaseOptimizer(BaseObject):
 
         Since this is an abstract base class, initialization does not do anything.
         """
-        ...
+        """TODO: Implement this function"""
+        pass
 
     def create_optimizer(self) -> _NumPyroOptim:
         """
