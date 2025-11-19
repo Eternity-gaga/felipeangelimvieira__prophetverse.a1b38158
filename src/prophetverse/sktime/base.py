@@ -469,42 +469,29 @@ class BaseBayesianForecaster(BaseForecaster):
             A DataFrame containing the predicted samples for all sites.
         """
         if self._is_vectorized:
-            return self._vectorize_predict_method(
-                "predict_all_sites_samples", X=X, fh=fh
-            )
-
-        predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
+            return self._vectorize_predict_method("predict_component_samples", X=X, fh=fh)
 
         fh_as_index = self.fh_to_index(fh)
-        dfs = []
+        predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
+
+        # Create a MultiIndex for the samples
+        sample_index = pd.MultiIndex.from_product([
+            range(predictive_samples_[next(iter(predictive_samples_))].shape[0]),
+            self.periodindex_to_multiindex(fh_as_index)
+        ])
+
+        # Stack all components into a single DataFrame
+        samples_dict = {}
         for site, data in predictive_samples_.items():
+            # Reshape to (n_samples * n_time_points,)
+            samples_dict[site] = data.reshape(-1)
 
-            idxs = self.periodindex_to_multiindex(fh_as_index)
+        out = pd.DataFrame(
+            data=samples_dict,
+            index=sample_index
+        ).sort_index()
 
-            samples_idx = np.arange(data.shape[0])
-
-            def _coerce_to_tuple(x):
-                if isinstance(x, tuple):
-                    return x
-                return (x,)
-
-            tuples = [
-                (sample_i, *_coerce_to_tuple(idx))
-                for sample_i, idx in itertools.product(samples_idx, idxs)
-            ]
-            # Set samples_idx as level 0 of idx
-            idx = pd.MultiIndex.from_tuples(tuples, names=["sample", *idxs.names])
-
-            dfs.append(
-                pd.DataFrame(
-                    data={site: data.flatten()},
-                    index=idx,
-                )
-            )
-
-        df = pd.concat(dfs, axis=1)
-
-        return df
+        return self._inv_scale_y(out)
 
     def predict_samples(self, fh: ForecastingHorizon, X: Optional[pd.DataFrame] = None):
         """

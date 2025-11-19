@@ -216,7 +216,7 @@ class Prophetverse(BaseProphetForecaster):
         return _LIKELIHOOD_MODEL_MAP[self.likelihood]
 
     @property
-    def _likelihood_is_discrete(self) -> bool:
+    def _likelihood_is_discrete(self) ->bool:
         """Skip scaling if the likelihood is discrete.
 
         In the case of discrete likelihoods, the data is not scaled since this can
