@@ -35,8 +35,8 @@ class ExpandColumnPerLevel(BaseTransformer):
     """
 
     def __init__(self, columns_regex: list[str]):
+        """TODO: Implement this function"""
         self.columns_regex = columns_regex
-        super().__init__()
 
     def fit(self, X: pd.DataFrame, y: Optional[pd.DataFrame] = None):
         """
