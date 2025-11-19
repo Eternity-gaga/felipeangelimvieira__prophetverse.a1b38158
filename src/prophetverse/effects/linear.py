@@ -62,7 +62,6 @@ class LinearEffect(BaseAdditiveOrMultiplicativeEffect):
             multivariate timeseries, where T is the number of timepoints and N is the
             number of series.
         """
-        n_features = data.shape[-1]
 
         with numpyro.plate("features_plate", n_features, dim=-1):
             coefficients = numpyro.sample("coefs", self.prior)
