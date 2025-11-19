@@ -176,13 +176,10 @@ class MAPInferenceEngine(BaseInferenceEngine):
         """
         predictive = numpyro.infer.Predictive(
             self.model_,
-            params=self.run_results_.params,
-            guide=self.guide_,
-            # posterior_samples=self.posterior_samples_,
+            posterior_samples=self.posterior_samples_,
             num_samples=self.num_samples,
         )
-        numpyro.samples_ = predictive(rng_key=self._rng_key, **kwargs)
-        return numpyro.samples_
+        return predictive(self._rng_key, **kwargs)
 
 
 class MAPInferenceEngineError(Exception):
