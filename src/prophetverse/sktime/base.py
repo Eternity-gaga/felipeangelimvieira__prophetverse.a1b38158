@@ -602,8 +602,6 @@ class BaseBayesianForecaster(BaseForecaster):
         This method assumes that the scaling factor has already been computed and stored
         in the `_scale` attribute of the class.
         """
-        if self._likelihood_is_discrete:
-            return y
 
         if isinstance(self._scale, float):
             return y / self._scale
