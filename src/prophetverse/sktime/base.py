@@ -185,9 +185,8 @@ class BaseBayesianForecaster(BaseForecaster):
         )
 
     # pragma: no cover
-    def _get_fit_data(
-        self, y: pd.DataFrame, X: pd.DataFrame, fh: ForecastingHorizon
-    ) -> Dict[str, Any]:
+    def _get_fit_data(self, y: pd.DataFrame, X: pd.DataFrame, fh:
+        ForecastingHorizon) ->Dict[str, Any]:
         """
         Get the data required for the Numpyro model.
 
@@ -210,7 +209,30 @@ class BaseBayesianForecaster(BaseForecaster):
         NotImplementedError
             If the method is not implemented by the subclass.
         """
-        raise NotImplementedError("Must be implemented by subclass")
+        # Get time index from y
+        time_index = y.index.get_level_values(-1)
+    
+        # Prepare trend data
+        trend_model = self._get_trend_model()
+        trend_data = trend_model.transform(time_index=time_index)
+    
+        # Prepare exogenous effects data if X is provided
+        exogenous_data = {}
+        if X is not None:
+            self._fit_effects(X, y)
+            exogenous_data = self._transform_effects(X, time_index)
+    
+        return {
+            "y": y.values,
+            "time_index": time_index,
+            "trend_data": trend_data,
+            "exogenous_data": exogenous_data,
+            "distributions": {
+                "trend": trend_model.get_distribution(),
+                **{k: v.get_distribution() 
+                   for k, v in self.non_skipped_exogenous_effect.items()}
+            }
+        }
 
     # pragma: no cover
     def _get_predict_data(self, X: pd.DataFrame, fh: ForecastingHorizon):
