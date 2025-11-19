@@ -1190,14 +1190,8 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         """Validate the hyperparameters."""
         if self.changepoint_interval <= 0:
             raise ValueError("changepoint_interval must be greater than 0.")
-        if self.changepoint_prior_scale <= 0:
-            raise ValueError("changepoint_prior_scale must be greater than 0.")
         if self.capacity_prior_scale <= 0:
             raise ValueError("capacity_prior_scale must be greater than 0.")
-        if self.capacity_prior_loc <= 0:
-            raise ValueError("capacity_prior_loc must be greater than 0.")
-        if self.offset_prior_scale <= 0:
-            raise ValueError("offset_prior_scale must be greater than 0.")
         if self.trend not in [
             "linear",
             "linear_raw",
