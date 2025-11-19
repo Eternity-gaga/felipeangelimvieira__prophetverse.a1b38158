@@ -307,8 +307,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
             self.changepoint_interval, self.n_series
         )
         changepoint_ranges = _to_list_if_scalar(self.changepoint_range, self.n_series)
-
-        changepoint_ts = []
         for changepoint_interval, changepoint_range in zip(
             changepoint_intervals, changepoint_ranges
         ):
