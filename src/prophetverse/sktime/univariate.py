@@ -231,12 +231,6 @@ class Prophetverse(BaseProphetForecaster):
         if self.noise_scale <= 0:
             raise ValueError("noise_scale must be greater than 0.")
 
-        if self.likelihood not in _LIKELIHOOD_MODEL_MAP:
-            raise ValueError(
-                f"likelihood must be one of {list(_LIKELIHOOD_MODEL_MAP.keys())}"
-                + "Got {self.likelihood}."
-            )
-
     def _get_fit_data(self, y, X, fh):
         """
         Prepare the data for the Numpyro model.
@@ -754,30 +748,15 @@ class ProphetNegBinomial(Prophetverse):
         Random number generator key.
     """
 
-    def __init__(
-        self,
-        changepoint_interval=25,
-        changepoint_range=0.8,
-        changepoint_prior_scale=0.001,
-        offset_prior_scale=0.1,
-        feature_transformer=None,
-        capacity_prior_scale=0.2,
-        capacity_prior_loc=1.1,
-        noise_scale=0.05,
-        trend="logistic",
-        mcmc_samples=2000,
-        mcmc_warmup=200,
-        mcmc_chains=4,
-        inference_method="map",
-        optimizer_name="Adam",
-        optimizer_kwargs=None,
-        optimizer_steps=100_000,
-        exogenous_effects=None,
-        default_effect=None,
-        scale=None,
-        rng_key=None,
-    ):
-
+    def __init__(self, changepoint_interval=25, changepoint_range=0.8,
+        changepoint_prior_scale=0.001, offset_prior_scale=0.1,
+        feature_transformer=None, capacity_prior_scale=0.2,
+        capacity_prior_loc=1.1, noise_scale=0.05, trend='logistic',
+        mcmc_samples=2000, mcmc_warmup=200, mcmc_chains=4, inference_method
+        ='map', optimizer_name='Adam', optimizer_kwargs=None,
+        optimizer_steps=100000, exogenous_effects=None, default_effect=None,
+        scale=None, rng_key=None):
+        
         super().__init__(
             changepoint_interval=changepoint_interval,
             changepoint_range=changepoint_range,
