@@ -1269,10 +1269,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
             new_obj = self.clone()
             return new_obj.set_params(exogenous_effects=[*exogenous_effects, other])
 
-        if isinstance(other, list):
-            new_obj = self.clone()
-            return new_obj.set_params(exogenous_effects=[*exogenous_effects, *other])
-
         if isinstance(other, BaseInferenceEngine):
             new_obj = self.clone()
             return new_obj.set_params(inference_engine=other)
