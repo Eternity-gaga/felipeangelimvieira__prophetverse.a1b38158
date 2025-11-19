@@ -304,9 +304,8 @@ class Prophetverse(BaseProphetForecaster):
 
         return inputs
 
-    def _get_predict_data(
-        self, X: Union[pd.DataFrame, None], fh: ForecastingHorizon
-    ) -> dict:
+    def _get_predict_data(self, X: Union[pd.DataFrame, None], fh:
+        ForecastingHorizon) ->dict:
         """
         Prepare the data for making predictions.
 
@@ -322,27 +321,27 @@ class Prophetverse(BaseProphetForecaster):
         dict
             Dictionary of data for the Numpyro model.
         """
-        fh_dates = self.fh_to_index(fh)
-        fh_as_index = pd.Index(list(fh_dates.to_numpy()))
-
         if X is None:
-            X = pd.DataFrame(index=fh_as_index)
+            X = pd.DataFrame()
 
+        # Apply feature transformations if they exist
         if self.feature_transformer is not None:
             X = self.feature_transformer.transform(X)
 
-        trend_data = self.trend_model_.transform(X=X, fh=fh_as_index)
+        # Transform trend data using fitted trend model
+        trend_data = self.fit_and_predict_data_["trend_model"].transform(X=X, fh=fh)
 
-        exogenous_data = (
-            self._transform_effects(X, fh_as_index) if self._has_exogenous else None
-        )
+        # Transform exogenous effects if they exist
+        if self._has_exogenous:
+            exogenous_data = self._transform_effects(X, fh=fh)
+        else:
+            exogenous_data = None
 
-        return dict(
-            y=None,
-            data=exogenous_data,
-            trend_data=trend_data,
+        return {
+            "data": exogenous_data,
+            "trend_data": trend_data,
             **self.fit_and_predict_data_,
-        )
+        }
 
     @classmethod
     def get_test_params(cls, parameter_set="default"):  # pragma: no cover
