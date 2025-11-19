@@ -120,7 +120,8 @@ def extract_timetensor_from_dataframe(df: pd.DataFrame) -> jnp.array:
     )
 
 
-def convert_dataframe_to_tensors(df: pd.DataFrame) -> Tuple[jnp.array, jnp.array]:
+def convert_dataframe_to_tensors(df: pd.DataFrame) ->Tuple[jnp.array, jnp.array
+    ]:
     """
     Convert a pandas DataFrame to JAX tensors.
 
@@ -134,8 +135,6 @@ def convert_dataframe_to_tensors(df: pd.DataFrame) -> Tuple[jnp.array, jnp.array
     tuple
         A tuple containing the time arrays and the DataFrame arrays as JAX tensors.
     """
-    t_arrays = extract_timetensor_from_dataframe(df)
-
-    df_as_arrays = series_to_tensor(df)
-
-    return t_arrays, df_as_arrays
+    time_tensor = extract_timetensor_from_dataframe(df)
+    data_tensor = series_to_tensor(df)
+    return time_tensor, data_tensor
