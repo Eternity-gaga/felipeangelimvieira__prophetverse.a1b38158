@@ -124,18 +124,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
 
         idx_list = self._series_idx.to_list()
         idx_list = [x if isinstance(x, tuple) else (x,) for x in idx_list]
-        # Create a new multi-index combining the existing levels with the new time index
-        new_idx_tuples = list(
-            map(
-                lambda x: (
-                    *x[0],
-                    x[1],
-                ),
-                # Create a cross product of current indexes
-                # and dates in fh
-                itertools.product(idx_list, fh.to_list()),
-            )
-        )
         return pd.MultiIndex.from_tuples(new_idx_tuples, names=self._index_names)
 
     def _transform(self, X: pd.DataFrame, fh: pd.Index) -> dict:

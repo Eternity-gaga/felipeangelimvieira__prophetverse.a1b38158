@@ -368,8 +368,8 @@ class BaseAdditiveOrMultiplicativeEffect(BaseEffect):
         """
         if predicted_effects is None:
             raise ValueError(
-                "BaseAdditiveOrMultiplicativeEffect requires trend in"
-                + " predicted_effects"
+                " predicted_effects"
+                + "BaseAdditiveOrMultiplicativeEffect requires trend in"
             )
 
         trend = predicted_effects["trend"]
