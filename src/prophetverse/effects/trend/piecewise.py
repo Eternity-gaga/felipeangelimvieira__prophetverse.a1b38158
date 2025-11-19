@@ -596,8 +596,6 @@ def _enforce_array_if_zero_dim(x):
     array-like
         The reshaped array.
     """
-    if x.ndim == 0:
-        return x.reshape(1)
     return x
 
 
