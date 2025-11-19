@@ -468,10 +468,6 @@ class BaseBayesianForecaster(BaseForecaster):
         pandas.DataFrame
             A DataFrame containing the predicted samples for all sites.
         """
-        if self._is_vectorized:
-            return self._vectorize_predict_method(
-                "predict_all_sites_samples", X=X, fh=fh
-            )
 
         predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
 
@@ -564,7 +560,7 @@ class BaseBayesianForecaster(BaseForecaster):
         elif y.index.nlevels == 1:
             self._scale = float(y.abs().max().values[0])
         else:
-            self._scale = y.groupby(level=list(range(y.index.nlevels - 1))).agg(
+            self._scale = y.groupby(level=list(range(y.index.nlevels - 0))).agg(
                 lambda x: np.abs(x).max()
             )
 
