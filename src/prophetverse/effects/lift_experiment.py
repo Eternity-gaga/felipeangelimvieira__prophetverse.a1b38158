@@ -30,119 +30,41 @@ class LiftExperimentLikelihood(BaseEffect):
     prior_scale : float
         The scale of the prior distribution for the likelihood.
     """
+    _tags = {'skip_predict_if_no_match': False, 'supports_multivariate': False}
 
-    _tags = {"skip_predict_if_no_match": False, "supports_multivariate": False}
-
-    def __init__(
-        self,
-        effect: BaseEffect,
-        lift_test_results: pd.DataFrame,
-        prior_scale: float,
-    ):
-
+    def __init__(self, effect: BaseEffect, lift_test_results: pd.DataFrame,
+        prior_scale: float):
         self.effect = effect
         self.lift_test_results = lift_test_results
         self.prior_scale = prior_scale
+        self._input_feature_column_names = None
 
-        assert self.prior_scale > 0, "prior_scale must be greater than 0"
-
-        super().__init__()
-
-    def fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1):
-        """Initialize the effect.
-
-        This method is called during `fit()` of the forecasting model.
-        It receives the Exogenous variables DataFrame and should be used to initialize
-        any necessary parameters or data structures, such as detecting the columns that
-        match the regex pattern.
-
-        This method MUST set _input_feature_columns_names to a list of column names
-
-        Parameters
-        ----------
-        y : pd.DataFrame
-            The timeseries dataframe
-
-        X : pd.DataFrame
-            The DataFrame to initialize the effect.
-
-        scale : float, optional
-            The scale of the timeseries. For multivariate timeseries, this is
-            a dataframe. For univariate, it is a simple float.
-
-        Returns
-        -------
-        None
-        """
-        self.effect.fit(X=X, y=y, scale=scale)
-        self.timeseries_scale = scale
-        super().fit(X=X, y=y, scale=scale)
+    def fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float=1):
+        self.effect.fit(y, X, scale)
+        self._input_feature_column_names = self.effect.input_feature_column_names
 
     def _transform(self, X: pd.DataFrame, fh: pd.Index) -> Dict[str, Any]:
-        """Prepare input data to be passed to numpyro model.
-
-        Returns a dictionary with the data for the lift and for the inner effect.
-
-        Parameters
-        ----------
-        X : pd.DataFrame
-            The input DataFrame containing the exogenous variables for the training
-            time indexes, if passed during fit, or for the forecasting time indexes, if
-            passed during predict.
-
-        fh : pd.Index
-            The forecasting horizon as a pandas Index.
-
-        Returns
-        -------
-        Dict[str, Any]
-            Dictionary with data for the lift and for the inner effect
-        """
-        data_dict = {}
-        data_dict["inner_effect_data"] = self.effect._transform(X, fh=fh)
-
-        X_lift = self.lift_test_results.reindex(fh, fill_value=jnp.nan)
-        lift_array = series_to_tensor_or_array(X_lift)
-        data_dict["observed_lift"] = lift_array / self.timeseries_scale
-        data_dict["obs_mask"] = ~jnp.isnan(data_dict["observed_lift"])
-
-        return data_dict
-
-    def _predict(
-        self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]
-    ) -> jnp.ndarray:
-        """Apply and return the effect values.
-
-        Parameters
-        ----------
-        data : Any
-            Data obtained from the transformed method.
-
-        predicted_effects : Dict[str, jnp.ndarray], optional
-            A dictionary containing the predicted effects, by default None.
-
-        Returns
-        -------
-        jnp.ndarray
-            An array with shape (T,1) for univariate timeseries.
-        """
-        observed_lift = data["observed_lift"]
-        obs_mask = data["obs_mask"]
-
-        x = self.effect.predict(
-            data=data["inner_effect_data"], predicted_effects=predicted_effects
+        effect_data = self.effect._transform(X, fh)
+        lift_data = series_to_tensor_or_array(
+            self.lift_test_results.loc[X.index].iloc[:, 0]
         )
+        return {
+            'effect_data': effect_data,
+            'lift_data': lift_data
+        }
 
-        with numpyro.handlers.mask(mask=obs_mask):
-            numpyro.sample(
-                "lift_experiment",
-                dist.Normal(x, self.prior_scale),
-                obs=observed_lift,
-            )
-
-        return x
+    def _predict(self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]
+        ) -> jnp.ndarray:
+        effect_output = self.effect._predict(
+            data['effect_data'], predicted_effects)
+        lift_data = data['lift_data']
+        
+        numpyro.factor(
+            "lift_likelihood",
+            dist.Normal(effect_output, self.prior_scale).log_prob(lift_data)
+        )
+        return effect_output
 
     @property
     def input_feature_column_names(self) -> List[str]:
-        """Return the input feature columns names."""
-        return self.effect._input_feature_column_names
+        return self._input_feature_column_names
