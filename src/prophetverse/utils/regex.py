@@ -20,9 +20,10 @@ def starts_with(prefixes):
         A regular expression pattern that matches strings starting with any of the
         given prefixes.
     """
-    if isinstance(prefixes, str):
-        prefixes = [prefixes]
-    return rf"^(?:{'|'.join(prefixes)})"
+    """TODO: Implement this function"""
+    if not prefixes:
+        return no_input_columns
+    return rf"^({'|'.join(prefixes)})"
 
 
 def exact(string):
