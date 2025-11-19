@@ -921,30 +921,17 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
     _steps_attr = "_exogenous_effects"
     _steps_fitted_attr = "exogenous_effects_"
 
-    def __init__(
-        self,
-        trend: Union[BaseEffect, str] = "linear",
-        changepoint_interval: int = 25,
-        changepoint_range: Union[float, int] = 0.8,
-        changepoint_prior_scale: float = 0.001,
-        offset_prior_scale: float = 0.1,
-        capacity_prior_scale=0.2,
-        capacity_prior_loc=1.1,
-        exogenous_effects: Optional[List[BaseEffect]] = None,
-        default_effect: Optional[BaseEffect] = None,
-        rng_key: jax.typing.ArrayLike = None,
-        inference_method: str = "map",
-        mcmc_samples: int = 2000,
-        mcmc_warmup: int = 200,
-        mcmc_chains: int = 4,
-        optimizer_steps: int = 100_000,
-        optimizer_name: str = "Adam",
-        optimizer_kwargs: Optional[dict] = None,
-        inference_engine: Optional[BaseInferenceEngine] = None,
-        scale=None,
-    ):
-
-        # Trend related hyperparams
+    def __init__(self, trend: Union[BaseEffect, str]='linear',
+        changepoint_interval: int=25, changepoint_range: Union[float, int]=0.8,
+        changepoint_prior_scale: float=0.001, offset_prior_scale: float=0.1,
+        capacity_prior_scale=0.2, capacity_prior_loc=1.1, exogenous_effects:
+        Optional[List[BaseEffect]]=None, default_effect: Optional[BaseEffect]=
+        None, rng_key: jax.typing.ArrayLike=None, inference_method: str='map',
+        mcmc_samples: int=2000, mcmc_warmup: int=200, mcmc_chains: int=4,
+        optimizer_steps: int=100000, optimizer_name: str='Adam',
+        optimizer_kwargs: Optional[dict]=None, inference_engine: Optional[
+        BaseInferenceEngine]=None, scale=None):
+    
         self.trend = trend
         self.changepoint_interval = changepoint_interval
         self.changepoint_range = changepoint_range
@@ -952,10 +939,9 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         self.offset_prior_scale = offset_prior_scale
         self.capacity_prior_scale = capacity_prior_scale
         self.capacity_prior_loc = capacity_prior_loc
-
-        # Exogenous variables related hyperparams
         self.exogenous_effects = exogenous_effects
         self.default_effect = default_effect
+    
         super().__init__(
             rng_key=rng_key,
             inference_method=inference_method,
@@ -965,9 +951,11 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
             optimizer_steps=optimizer_steps,
             optimizer_name=optimizer_name,
             optimizer_kwargs=optimizer_kwargs,
-            scale=scale,
             inference_engine=inference_engine,
+            scale=scale
         )
+    
+        self._validate_hyperparams()
 
     @property
     def _trend(self):
