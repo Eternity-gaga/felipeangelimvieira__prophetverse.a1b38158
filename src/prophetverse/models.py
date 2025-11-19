@@ -45,9 +45,6 @@ def multivariate_model(
         exogenous_effects=exogenous_effects,
     )
 
-    if y is not None:
-        y = y.squeeze(-1).T
-
     mean = numpyro.deterministic("mean", mean)
     if is_single_series:
 
