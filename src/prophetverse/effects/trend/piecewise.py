@@ -712,6 +712,4 @@ def _get_changepoint_timeindexes(
         max_t = changepoint_range
     else:
         max_t = t.max() + changepoint_range
-
-    changepoint_t = jnp.arange(0, max_t, changepoint_interval)
     return changepoint_t
