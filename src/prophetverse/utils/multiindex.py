@@ -48,9 +48,8 @@ def loc_bottom_series(y):
     pd.DataFrame
         The bottom series.
     """
-    if y.index.nlevels == 1:
-        return y
-    return get_multiindex_loc(y, get_bottom_series_idx(y))
+    bottom_idx = get_bottom_series_idx(y)
+    return get_multiindex_loc(y, bottom_idx)
 
 
 def get_multiindex_loc(df, idx_values):
