@@ -212,8 +212,6 @@ class HierarchicalProphet(BaseProphetForecaster):
 
         if self.noise_scale <= 0:
             raise ValueError("noise_scale must be greater than 0.")
-        if self.correlation_matrix_concentration <= 0:
-            raise ValueError("correlation_matrix_concentration must be greater than 0.")
 
     def _get_fit_data(self, y, X, fh):
         """
