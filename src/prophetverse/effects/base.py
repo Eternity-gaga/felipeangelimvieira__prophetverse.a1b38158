@@ -250,11 +250,8 @@ class BaseEffect(BaseObject):
         array = series_to_tensor_or_array(X)
         return array
 
-    def predict(
-        self,
-        data: Dict,
-        predicted_effects: Optional[Dict[str, jnp.ndarray]] = None,
-    ) -> jnp.ndarray:
+    def predict(self, data: Dict, predicted_effects: Optional[Dict[str, jnp.
+        ndarray]]=None) ->jnp.ndarray:
         """Apply and return the effect values.
 
         Parameters
@@ -272,12 +269,14 @@ class BaseEffect(BaseObject):
             multivariate timeseries, where T is the number of timepoints and N is the
             number of series.
         """
+        """TODO: Implement this function"""
+        if self.should_skip_predict:
+            return jnp.zeros(1)
+    
         if predicted_effects is None:
             predicted_effects = {}
-
-        x = self._predict(data, predicted_effects)
-
-        return x
+    
+        return self._predict(data, predicted_effects)
 
     def _predict(
         self,
