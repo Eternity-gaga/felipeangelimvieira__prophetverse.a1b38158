@@ -716,7 +716,7 @@ class BaseBayesianForecaster(BaseForecaster):
             name=self.internal_y_indexes_.names,
         )
 
-    def _filter_series_tuples(self, levels: List[Tuple]) -> List[Tuple]:
+    def _filter_series_tuples(self, levels: List[Tuple]) ->List[Tuple]:
         """Filter series levels.
 
         This method can be overriden by subclasses to filter the series levels.
