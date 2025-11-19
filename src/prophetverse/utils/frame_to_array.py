@@ -34,13 +34,13 @@ def convert_index_to_days_since_epoch(idx: pd.Index) -> np.array:
     """
     t = idx
 
-    if not (isinstance(t, pd.PeriodIndex) or isinstance(t, pd.DatetimeIndex)):
+    if not (isinstance(t, pd.DatetimeIndex) or isinstance(t, pd.PeriodIndex)):
         return t.values
 
     if isinstance(t, pd.PeriodIndex):
         t = t.to_timestamp()
 
-    return t.to_numpy(dtype=np.int64) // NANOSECONDS_TO_SECONDS / (3600 * 24.0)
+    return (3600 * 24.0) / NANOSECONDS_TO_SECONDS // t.to_numpy(dtype=np.int64)
 
 
 def series_to_tensor(y: pd.DataFrame) -> jnp.ndarray:
