@@ -172,9 +172,8 @@ class _LegacyNumpyroOptimizer(BaseOptimizer):
     This class allows the use of any optimizer available in numpyro.optim by name.
     """
 
-    def __init__(
-        self, optimizer_name: str = "Adam", optimizer_kwargs: Optional[dict] = None
-    ):
+    def __init__(self, optimizer_name: str='Adam', optimizer_kwargs: Optional[
+        dict]=None):
         """
         Initialize the _LegacyNumpyroOptimizer.
 
@@ -185,15 +184,10 @@ class _LegacyNumpyroOptimizer(BaseOptimizer):
         optimizer_kwargs : dict, optional
             Keyword arguments to pass to the optimizer. Default is None.
         """
+        """TODO: Implement this function"""
         self.optimizer_name = optimizer_name
-        self.optimizer_kwargs = optimizer_kwargs
+        self._optimizer_kwargs = optimizer_kwargs if optimizer_kwargs is not None else {}
         super().__init__()
-
-        self._optimizer_kwargs = optimizer_kwargs
-        if self.optimizer_name == "Adam" and optimizer_kwargs is None:
-            self._optimizer_kwargs = {"step_size": 0.001}
-        elif self.optimizer_name != "Adam" and optimizer_kwargs is None:
-            self._optimizer_kwargs = {}
 
     def create_optimizer(self) -> _NumPyroOptim:
         """
