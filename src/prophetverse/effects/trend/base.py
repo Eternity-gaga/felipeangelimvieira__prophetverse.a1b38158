@@ -45,7 +45,7 @@ class TrendEffectMixin:
         if y.index.nlevels > 1:
             self.n_series = y.index.droplevel(-1).nunique()
         else:
-            self.n_series = 1
+            pass
 
     def _index_to_scaled_timearray(self, idx):
         """
