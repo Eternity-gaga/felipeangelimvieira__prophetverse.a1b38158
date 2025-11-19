@@ -120,7 +120,6 @@ class ExpandColumnPerLevel(BaseTransformer):
 
         if not isinstance(X.index, pd.MultiIndex):
             raise ValueError("Input must have a multi-level index")
-        X_original = X.copy()
         X = X.copy()
 
         matched_columns = self.matched_columns_
@@ -136,7 +135,7 @@ class ExpandColumnPerLevel(BaseTransformer):
 
         for match in matched_columns:
             for identifier in series_identifiers:
-                X[get_col_name(match, identifier)] = np.float64(0)
+                pass
 
         self.new_columns_ = {}
         for identifier in series_identifiers:
