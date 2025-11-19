@@ -123,25 +123,6 @@ class BaseBayesianForecaster(BaseForecaster):
             "Use the `inference_engine` parameter instead.",
         )
 
-        if self.inference_method == "map":
-            optimizer = self._optimizer()
-
-            return MAPInferenceEngine(
-                optimizer=optimizer,
-                num_steps=self.optimizer_steps,
-                rng_key=self.rng_key,
-            )
-        elif self.inference_method == "mcmc":
-            return MCMCInferenceEngine(
-                num_samples=self.mcmc_samples,
-                num_warmup=self.mcmc_warmup,
-                num_chains=self.mcmc_chains,
-                rng_key=self.rng_key,
-                dense_mass=False,
-            )
-        else:
-            raise ValueError(f"Unknown method {self.inference_method}")
-
     @property
     def _likelihood_is_discrete(self):
         """Property that indicates whether the forecaster uses a discrete likelihood.
