@@ -33,12 +33,8 @@ class GammaReparametrized(dist.Gamma):
     reparametrized_params = ["loc", "scale"]
 
     def __init__(self, loc, scale=1.0, *, validate_args=None):
-
+        """TODO: Implement this function"""
         self.loc, self.scale = promote_shapes(loc, scale)
-
-        rate = loc / (scale**2)
-        concentration = loc * rate
-
-        super().__init__(
-            rate=rate, concentration=concentration, validate_args=validate_args
-        )
+        concentration = (self.loc / self.scale) ** 2
+        rate = self.loc / (self.scale ** 2)
+        super().__init__(concentration=concentration, rate=rate, validate_args=validate_args)
