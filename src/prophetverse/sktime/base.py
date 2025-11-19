@@ -646,12 +646,8 @@ class BaseBayesianForecaster(BaseForecaster):
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
         return y * scale_for_each_obs
 
-    def _predict_quantiles(
-        self,
-        fh: ForecastingHorizon,
-        X: Optional[pd.DataFrame],
-        alpha: Union[float, List[float]],
-    ):
+    def _predict_quantiles(self, fh: ForecastingHorizon, X: Optional[pd.
+        DataFrame], alpha: Union[float, List[float]]):
         """
         Generate quantile forecasts for the given forecasting horizon.
 
@@ -669,19 +665,29 @@ class BaseBayesianForecaster(BaseForecaster):
         pd.DataFrame
             Quantile forecasts for the forecasting horizon.
         """
+        # Convert alpha to list if single float is provided
         if isinstance(alpha, float):
             alpha = [alpha]
-
-        forecast_samples_ = self.predict_samples(X=X, fh=fh)
-
-        var_names = self._get_varnames()
-
-        int_idx = pd.MultiIndex.from_product([var_names, alpha])
-
-        quantiles = forecast_samples_.quantile(alpha, axis=1).T
-        quantiles.columns = int_idx
-
-        return quantiles
+    
+        # Get predictive samples
+        samples = self.predict_samples(fh=fh, X=X)
+    
+        # Compute quantiles for each alpha level
+        quantiles = []
+        for a in alpha:
+            # For each time point, compute the quantile across samples
+            q = samples.quantile(q=a, axis=1)
+            q.name = a
+            quantiles.append(q)
+    
+        # Combine quantiles into a single DataFrame
+        quantile_df = pd.concat(quantiles, axis=1)
+    
+        # Convert index to multiindex if needed
+        if self._y.index.nlevels > 1:
+            quantile_df.index = self.periodindex_to_multiindex(quantile_df.index)
+    
+        return quantile_df
 
     def periodindex_to_multiindex(self, periodindex: pd.PeriodIndex) -> pd.MultiIndex:
         """
