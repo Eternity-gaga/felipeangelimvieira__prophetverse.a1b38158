@@ -255,54 +255,30 @@ class Prophetverse(BaseProphetForecaster):
         dict
             Dictionary of data for the Numpyro model.
         """
-        fh = y.index.get_level_values(-1).unique()
-
-        self.trend_model_ = self._get_trend_model()
-
-        if self._likelihood_is_discrete:
-            # Scale the data, since _get_fit_data receives
-            # a non-scaled y for discrete likelihoods
-            self.trend_model_.fit(X=X, y=y / self._scale)
-        else:
-            self.trend_model_.fit(X=X, y=y)
-
-        # Exogenous features
-
-        if X is None:
-            X = pd.DataFrame(index=y.index)
-
+        # Transform features if feature_transformer is provided
         if self.feature_transformer is not None:
-
             X = self.feature_transformer.fit_transform(X)
 
-        self._has_exogenous = ~X.columns.empty
-        X = X.loc[y.index]
+        # Get trend data
+        trend_data = self.trend_model_.transform(X=X, fh=y.index)
 
-        trend_data = self.trend_model_.transform(X=X, fh=fh)
+        # Transform exogenous effects if present
+        exogenous_data = (
+            self._transform_effects(X, y.index) if self._has_exogenous else None
+        )
 
-        self._fit_effects(X, y)
-        exogenous_data = self._transform_effects(X, fh=fh)
+        # Scale data if needed (not for discrete likelihoods)
+        if not self._likelihood_is_discrete:
+            y_scaled = self.scaler_.fit_transform(y)
+        else:
+            y_scaled = y
 
-        y_array = jnp.array(y.values.flatten()).reshape((-1, 1))
-
-        # Inputs that also are used in predict
-        self.fit_and_predict_data_ = {
-            "trend_model": self.trend_model_,
-            "noise_scale": self.noise_scale,
-            "scale": self._scale,
-            "exogenous_effects": (
-                self.non_skipped_exogenous_effect if self._has_exogenous else None
-            ),
-        }
-
-        inputs = {
-            "y": y_array,
-            "data": exogenous_data,
-            "trend_data": trend_data,
-            **self.fit_and_predict_data_,
-        }
-
-        return inputs
+        return dict(
+            y=jnp.array(y_scaled.values),
+            data=exogenous_data,
+            trend_data=trend_data,
+            scale=self.scaler_.scale_ if not self._likelihood_is_discrete else 1.0,
+        )
 
     def _get_predict_data(
         self, X: Union[pd.DataFrame, None], fh: ForecastingHorizon
