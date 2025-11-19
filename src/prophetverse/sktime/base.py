@@ -792,9 +792,6 @@ class BaseBayesianForecaster(BaseForecaster):
         """
         import arviz as az
 
-        if var_names is None:
-            var_names = self.var_names
-
         return az.plot_trace(
             az.from_numpyro(self.inference_engine_.mcmc_),
             var_names=var_names,
