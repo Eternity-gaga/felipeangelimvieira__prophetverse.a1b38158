@@ -90,7 +90,7 @@ class BaseInferenceEngine(BaseObject):
         return self._predict(**kwargs)
 
     # pragma: no cover
-    def _predict(self, **kwargs):  # pragma: no cover
+    def _predict(self, **kwargs):
         """
         Generate predictions using the specified model.
 

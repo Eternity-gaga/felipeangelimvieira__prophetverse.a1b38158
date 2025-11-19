@@ -26,8 +26,7 @@ class BaseOptimizer(BaseObject):
 
     This abstract base class defines the interface that all optimizers must implement.
     """
-
-    _tags = {"object_type": "optimizer"}
+    _tags = {'object_type': 'optimizer'}
 
     def __init__(self):
         """
@@ -35,9 +34,10 @@ class BaseOptimizer(BaseObject):
 
         Since this is an abstract base class, initialization does not do anything.
         """
-        ...
+        """TODO: Implement this function"""
+        pass
 
-    def create_optimizer(self) -> _NumPyroOptim:
+    def create_optimizer(self) ->_NumPyroOptim:
         """
         Create and return a NumPyro optimizer instance.
 
@@ -51,9 +51,8 @@ class BaseOptimizer(BaseObject):
         NotImplementedError
             This method must be implemented in subclasses.
         """
-        raise NotImplementedError(
-            "create_optimizer method must be implemented in subclass"
-        )
+        """TODO: Implement this function"""
+        pass
 
 
 class AdamOptimizer(BaseOptimizer):
