@@ -151,11 +151,16 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
 
         Returns
         -------
-        jnp.ndarray
-            An array containing the prepared input data.
+        dict
+            A dictionary containing the changepoint matrix under the key "trend".
         """
-        idx = self._fh_to_index(fh)
-        return self.get_changepoint_matrix(idx)
+        # Combine historical and forecast indices
+        combined_idx = X.index.get_level_values(-1).unique().union(fh)
+    
+        # Get changepoint matrix for combined time period
+        changepoint_matrix = self.get_changepoint_matrix(combined_idx)
+    
+        return {"trend": changepoint_matrix}
 
     def _predict(
         self, data: jnp.ndarray, predicted_effects: Dict[str, jnp.ndarray]
@@ -194,11 +199,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
             offset = offset.reshape((-1, 1, 1))
 
         trend = (changepoint_matrix) @ changepoint_coefficients + offset
-
-        if trend.ndim == 1 or (
-            trend.ndim == 3 and self.n_series == 1 and self.squeeze_if_single_series
-        ):
-            trend = trend.reshape((-1, 1))
 
         return trend
 
@@ -287,7 +287,7 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         )
         return changepoint_design_tensor * changepoint_mask_tensor
 
-    def _setup_changepoints(self, t_scaled) -> None:
+    def _setup_changepoints(self, t_scaled) ->None:
         """
         Set changepoint variables.
 
@@ -303,32 +303,12 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         -------
             None
         """
-        changepoint_intervals = _to_list_if_scalar(
-            self.changepoint_interval, self.n_series
+        changepoint_t = _get_changepoint_timeindexes(
+            t_scaled,
+            self.changepoint_interval,
+            self.changepoint_range
         )
-        changepoint_ranges = _to_list_if_scalar(self.changepoint_range, self.n_series)
-
-        changepoint_ts = []
-        for changepoint_interval, changepoint_range in zip(
-            changepoint_intervals, changepoint_ranges
-        ):
-            changepoint_ts.append(
-                _get_changepoint_timeindexes(
-                    t_scaled,
-                    changepoint_interval=changepoint_interval,
-                    changepoint_range=changepoint_range,
-                )
-            )
-
-            if len(changepoint_ts[-1]) == 0:
-                raise ValueError(
-                    "No changepoints were generated. Try increasing the changing"
-                    + f" the changepoint_range. There are {len(t_scaled)} timepoints "
-                    + f" in the series, changepoint_range is {changepoint_range} and "
-                    + f"changepoint_interval is {changepoint_interval}."
-                )
-
-        self._changepoint_ts = changepoint_ts
+        self._changepoint_ts = [changepoint_t]
 
     def _setup_changepoint_prior_vectors(self, y: pd.DataFrame) -> None:
         """
