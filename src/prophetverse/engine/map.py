@@ -75,9 +75,6 @@ class MAPInferenceEngine(BaseInferenceEngine):
         if optimizer_factory is None and optimizer is None:
             optimizer = AdamOptimizer(1e-3)
 
-        if self.optimizer is None and optimizer_factory is not None:
-            optimizer = _OptimizerFromCallable(optimizer_factory)
-
         self._optimizer = optimizer
 
     def _infer(self, **kwargs):
