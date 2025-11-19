@@ -65,12 +65,11 @@ def load_peyton_manning():
     pd.DataFrame
         the Peyton Manning dataset.
     """
-    df = pd.read_csv(
-        "https://raw.githubusercontent.com/facebook/prophet/main/"
-        "examples/example_wp_log_peyton_manning.csv"
-    )
-    df["ds"] = pd.to_datetime(df["ds"]).dt.to_period("D")
-    return df.set_index("ds")
+    data = pd.read_csv(DATASET_MODULE_PATH / "raw/peyton_manning.csv")
+    data["ds"] = pd.to_datetime(data["ds"])
+    data = data.set_index("ds")
+    data = data.sort_index()
+    return data
 
 
 def load_tensorflow_github_stars():
