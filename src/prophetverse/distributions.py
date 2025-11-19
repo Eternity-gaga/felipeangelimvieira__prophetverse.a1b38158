@@ -24,21 +24,13 @@ class GammaReparametrized(dist.Gamma):
     scale : float or jnp.ndarray
         The scale parameter of the distribution.
     """
-
-    arg_constraints = {
-        "loc": constraints.positive,
-        "scale": constraints.positive,
-    }
+    arg_constraints = {'loc': constraints.positive, 'scale': constraints.
+        positive}
     support = constraints.positive
-    reparametrized_params = ["loc", "scale"]
+    reparametrized_params = ['loc', 'scale']
 
     def __init__(self, loc, scale=1.0, *, validate_args=None):
-
-        self.loc, self.scale = promote_shapes(loc, scale)
-
-        rate = loc / (scale**2)
-        concentration = loc * rate
-
-        super().__init__(
-            rate=rate, concentration=concentration, validate_args=validate_args
-        )
+        loc, scale = promote_shapes(loc, scale)
+        concentration = (loc / scale) ** 2
+        rate = loc / (scale ** 2)
+        super().__init__(concentration, rate, validate_args=validate_args)
