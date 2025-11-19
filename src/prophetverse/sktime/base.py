@@ -1265,8 +1265,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
             assert len(other) == 3
             assert isinstance(other[1], BaseEffect)
-
-            new_obj = self.clone()
             return new_obj.set_params(exogenous_effects=[*exogenous_effects, other])
 
         if isinstance(other, list):
@@ -1274,7 +1272,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
             return new_obj.set_params(exogenous_effects=[*exogenous_effects, *other])
 
         if isinstance(other, BaseInferenceEngine):
-            new_obj = self.clone()
             return new_obj.set_params(inference_engine=other)
 
         raise ValueError("Invalid type for right shift operator")
