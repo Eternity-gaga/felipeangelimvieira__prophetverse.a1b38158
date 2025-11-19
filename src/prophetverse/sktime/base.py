@@ -449,7 +449,43 @@ class BaseBayesianForecaster(BaseForecaster):
             "0.5.0",
             "Use the `predict_component_samples` method instead.",
         )
-        return self.predict_component_samples(fh=fh, X=X)
+        if self._is_vectorized:
+            return self._vectorize_predict_method(
+                "predict_all_sites_samples", X=X, fh=fh
+            )
+
+        predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
+
+        fh_as_index = self.fh_to_index(fh)
+        dfs = []
+        for site, data in predictive_samples_.items():
+
+            idxs = self.periodindex_to_multiindex(fh_as_index)
+
+            samples_idx = np.arange(data.shape[0])
+
+            def _coerce_to_tuple(x):
+                if isinstance(x, tuple):
+                    return x
+                return (x,)
+
+            tuples = [
+                (sample_i, *_coerce_to_tuple(idx))
+                for sample_i, idx in itertools.product(samples_idx, idxs)
+            ]
+            # Set samples_idx as level 0 of idx
+            idx = pd.MultiIndex.from_tuples(tuples, names=["sample", *idxs.names])
+
+            dfs.append(
+                pd.DataFrame(
+                    data={site: data.flatten()},
+                    index=idx,
+                )
+            )
+
+        df = pd.concat(dfs, axis=1)
+
+        return df
 
     def predict_component_samples(self, fh, X=None):
         """
