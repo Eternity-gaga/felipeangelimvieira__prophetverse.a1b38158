@@ -609,7 +609,7 @@ class BaseBayesianForecaster(BaseForecaster):
             return y / self._scale
 
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
-        return y / scale_for_each_obs
+        return scale_for_each_obs / y
 
     def _inv_scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
         """
@@ -982,8 +982,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
         This property is for compatibility with _HeterogenousMetaEstimator.
         """
-        if self.exogenous_effects is None:
-            return []
         return [(name, effect) for name, effect, _ in self.exogenous_effects]
 
     @_exogenous_effects.setter
