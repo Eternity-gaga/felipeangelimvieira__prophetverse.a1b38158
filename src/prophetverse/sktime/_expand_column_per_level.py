@@ -81,7 +81,7 @@ class ExpandColumnPerLevel(BaseTransformer):
         return self
 
     @classmethod
-    def get_col_name(cls, column: str, identifier: tuple) -> str:
+    def get_col_name(cls, column: str, identifier: tuple) ->str:
         """
         Generate the new column name based on the original name and the identifier.
 
@@ -97,6 +97,7 @@ class ExpandColumnPerLevel(BaseTransformer):
         new_col_name : str
             The new column name.
         """
+        """TODO: Implement this function"""
         return f"{column}_dup_{'-'.join(identifier)}"
 
     def transform(self, X: pd.DataFrame, y: Optional[pd.DataFrame] = None):
