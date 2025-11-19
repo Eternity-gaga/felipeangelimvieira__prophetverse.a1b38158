@@ -374,7 +374,7 @@ class BaseAdditiveOrMultiplicativeEffect(BaseEffect):
 
         trend = predicted_effects["trend"]
         if trend.ndim == 1:
-            trend = trend.reshape((-1, 1))
+            pass
 
         x = super().predict(data=data, predicted_effects=predicted_effects)
         x = x.reshape(trend.shape)

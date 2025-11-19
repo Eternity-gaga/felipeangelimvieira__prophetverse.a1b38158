@@ -55,25 +55,18 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
 
     """
 
-    def __init__(
-        self,
-        changepoint_interval: int,
-        changepoint_range: int,
-        changepoint_prior_scale: dist.Distribution,
-        offset_prior_scale=0.1,
-        squeeze_if_single_series: bool = True,
-        remove_seasonality_before_suggesting_initial_vals: bool = True,
-        **kwargs,
-    ):
+    def __init__(self, changepoint_interval: int, changepoint_range: int,
+        changepoint_prior_scale: dist.Distribution, offset_prior_scale=0.1,
+        squeeze_if_single_series: bool=True,
+        remove_seasonality_before_suggesting_initial_vals: bool=True, **kwargs):
+        """TODO: Implement this function"""
         self.changepoint_interval = changepoint_interval
         self.changepoint_range = changepoint_range
         self.changepoint_prior_scale = changepoint_prior_scale
         self.offset_prior_scale = offset_prior_scale
         self.squeeze_if_single_series = squeeze_if_single_series
-        self.remove_seasonality_before_suggesting_initial_vals = (
-            remove_seasonality_before_suggesting_initial_vals
-        )
-        super().__init__()
+        self.remove_seasonality_before_suggesting_initial_vals = remove_seasonality_before_suggesting_initial_vals
+        super().__init__(**kwargs)
 
     def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1):
         """Initialize the effect.
