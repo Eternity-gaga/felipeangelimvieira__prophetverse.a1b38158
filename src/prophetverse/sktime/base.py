@@ -228,7 +228,19 @@ class BaseBayesianForecaster(BaseForecaster):
         pd.DataFrame
             Samples from the posterior predictive distribution.
         """
-        raise NotImplementedError("Must be implemented by subclass")
+        fh_as_index = self.fh_to_index(fh)
+    
+        predict_data = {
+            "time_idx": fh_as_index,
+        }
+    
+        if hasattr(self, 'exogenous_effects_'):
+            if X is not None:
+                predict_data["exogenous_data"] = self._transform_effects(X, fh_as_index)
+            else:
+                predict_data["exogenous_data"] = OrderedDict()
+    
+        return predict_data
 
     # pragma: no cover
     def model(self, *args, **kwargs):
