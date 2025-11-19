@@ -147,63 +147,6 @@ class Prophetverse(BaseProphetForecaster):
         "y_inner_mtype": "pd.DataFrame",
     }
 
-    def __init__(
-        self,
-        trend: Union[BaseEffect, str] = "linear",
-        changepoint_interval: int = 25,
-        changepoint_range: Union[float, int] = 0.8,
-        changepoint_prior_scale: float = 0.001,
-        offset_prior_scale: float = 0.1,
-        capacity_prior_scale=0.2,
-        capacity_prior_loc=1.1,
-        exogenous_effects: Optional[List[BaseEffect]] = None,
-        default_effect: Optional[BaseEffect] = None,
-        feature_transformer=None,
-        noise_scale=0.05,
-        mcmc_samples=2000,
-        mcmc_warmup=200,
-        mcmc_chains=4,
-        inference_method="map",
-        optimizer_name="Adam",
-        optimizer_kwargs=None,
-        optimizer_steps=100_000,
-        likelihood="normal",
-        scale=None,
-        rng_key=None,
-        inference_engine=None,
-    ):
-        """Initialize the Prophet model."""
-        self.noise_scale = noise_scale
-        self.feature_transformer = feature_transformer
-        self.likelihood = likelihood
-
-        super().__init__(
-            rng_key=rng_key,
-            # Trend
-            trend=trend,
-            changepoint_interval=changepoint_interval,
-            changepoint_range=changepoint_range,
-            changepoint_prior_scale=changepoint_prior_scale,
-            offset_prior_scale=offset_prior_scale,
-            capacity_prior_scale=capacity_prior_scale,
-            capacity_prior_loc=capacity_prior_loc,
-            # Exog
-            default_effect=default_effect,
-            exogenous_effects=exogenous_effects,
-            # BaseBayesianForecaster
-            inference_engine=inference_engine,
-            inference_method=inference_method,
-            mcmc_samples=mcmc_samples,
-            mcmc_warmup=mcmc_warmup,
-            mcmc_chains=mcmc_chains,
-            optimizer_name=optimizer_name,
-            optimizer_kwargs=optimizer_kwargs,
-            optimizer_steps=optimizer_steps,
-            scale=scale,
-        )
-
-        self._validate_hyperparams()
-
     @property
     def model(self):
         """Return the model function.
@@ -236,73 +179,6 @@ class Prophetverse(BaseProphetForecaster):
                 f"likelihood must be one of {list(_LIKELIHOOD_MODEL_MAP.keys())}"
                 + "Got {self.likelihood}."
             )
-
-    def _get_fit_data(self, y, X, fh):
-        """
-        Prepare the data for the Numpyro model.
-
-        Parameters
-        ----------
-        y: pd.DataFrame
-            Time series data.
-        X: pd.DataFrame
-            Exogenous variables.
-        fh: ForecastingHorizon
-            Forecasting horizon.
-
-        Returns
-        -------
-        dict
-            Dictionary of data for the Numpyro model.
-        """
-        fh = y.index.get_level_values(-1).unique()
-
-        self.trend_model_ = self._get_trend_model()
-
-        if self._likelihood_is_discrete:
-            # Scale the data, since _get_fit_data receives
-            # a non-scaled y for discrete likelihoods
-            self.trend_model_.fit(X=X, y=y / self._scale)
-        else:
-            self.trend_model_.fit(X=X, y=y)
-
-        # Exogenous features
-
-        if X is None:
-            X = pd.DataFrame(index=y.index)
-
-        if self.feature_transformer is not None:
-
-            X = self.feature_transformer.fit_transform(X)
-
-        self._has_exogenous = ~X.columns.empty
-        X = X.loc[y.index]
-
-        trend_data = self.trend_model_.transform(X=X, fh=fh)
-
-        self._fit_effects(X, y)
-        exogenous_data = self._transform_effects(X, fh=fh)
-
-        y_array = jnp.array(y.values.flatten()).reshape((-1, 1))
-
-        # Inputs that also are used in predict
-        self.fit_and_predict_data_ = {
-            "trend_model": self.trend_model_,
-            "noise_scale": self.noise_scale,
-            "scale": self._scale,
-            "exogenous_effects": (
-                self.non_skipped_exogenous_effect if self._has_exogenous else None
-            ),
-        }
-
-        inputs = {
-            "y": y_array,
-            "data": exogenous_data,
-            "trend_data": trend_data,
-            **self.fit_and_predict_data_,
-        }
-
-        return inputs
 
     def _get_predict_data(
         self, X: Union[pd.DataFrame, None], fh: ForecastingHorizon
