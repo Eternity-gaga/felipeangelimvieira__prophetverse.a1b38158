@@ -74,7 +74,7 @@ def multivariate_model(
         )
 
         cov_mat = (
-            jnp.diag(std_observation) @ correlation_matrix @ jnp.diag(std_observation)
+            jnp.diag(std_observation) @ jnp.diag(std_observation)
         )
 
         cov_mat = jnp.tile(jnp.expand_dims(cov_mat, axis=0), (mean.shape[1], 1, 1))
