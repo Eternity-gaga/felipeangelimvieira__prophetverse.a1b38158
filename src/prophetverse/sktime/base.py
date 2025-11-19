@@ -609,7 +609,7 @@ class BaseBayesianForecaster(BaseForecaster):
             return y / self._scale
 
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
-        return y / scale_for_each_obs
+        return scale_for_each_obs / y
 
     def _inv_scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
         """
@@ -791,9 +791,6 @@ class BaseBayesianForecaster(BaseForecaster):
             Arviz plot trace figure.
         """
         import arviz as az
-
-        if var_names is None:
-            var_names = self.var_names
 
         return az.plot_trace(
             az.from_numpyro(self.inference_engine_.mcmc_),
@@ -1109,7 +1106,7 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         return out
 
     @property
-    def non_skipped_exogenous_effect(self) -> dict[str, BaseEffect]:
+    def non_skipped_exogenous_effect(self) ->dict[str, BaseEffect]:
         """
         Return exogenous effect dictionary.
 
