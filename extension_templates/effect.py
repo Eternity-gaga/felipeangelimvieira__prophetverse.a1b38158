@@ -49,7 +49,7 @@ class MyEffectName(BaseEffect):
         # Do something with X, scale, and other parameters
         pass
 
-    def _transform(self, X: pd.DataFrame, fh: pd.Index) -> Any:
+    def _transform(self, X: pd.DataFrame, fh: pd.Index) ->Any:
         """Prepare input data to be passed to numpyro model.
 
         This method receives the Exogenous variables DataFrame and should return a
@@ -72,9 +72,13 @@ class MyEffectName(BaseEffect):
             Any object containing the data needed for the effect. The object will be
             passed to `predict` method as `data` argument.
         """
-        # Do something with X
-        array = series_to_tensor_or_array(X)
-        return array
+        if X is None:
+            return None
+        
+        if self._tags["filter_indexes_with_forecating_horizon_at_transform"]:
+            X = X.loc[fh]
+        
+        return series_to_tensor_or_array(X)
 
     def predict(
         self,
