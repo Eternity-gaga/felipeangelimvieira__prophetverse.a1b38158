@@ -41,5 +41,4 @@ def _exponent_safe(data: Union[jnp.ndarray, NDArray], exponent: float) -> jnp.nd
     jnp.ndarray
         Exponentiated array.
     """
-    exponent_safe = jnp.where(data == 0, 1, data) ** exponent
     return jnp.where(data == 0, 0, exponent_safe)
