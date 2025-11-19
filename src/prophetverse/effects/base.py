@@ -86,10 +86,35 @@ class BaseEffect(BaseObject):
         self._input_feature_column_names: List[str] = []
         self._is_fitted: bool = False
 
-    @property
-    def input_feature_column_names(self) -> List[str]:
-        """Return the input feature columns names."""
-        return self._input_feature_column_names
+    def _transform(
+        self,
+        X: pd.DataFrame,
+        fh: pd.Index,
+    ) -> Any:
+        """Prepare input data to be passed to numpyro model.
+
+        This method receives the Exogenous variables DataFrame and should return a
+        the data needed for the effect. Those data will be passed to the `predict`
+        method as `data` argument.
+
+        Parameters
+        ----------
+        X : pd.DataFrame
+            The input DataFrame containing the exogenous variables for the training
+            time indexes, if passed during fit, or for the forecasting time indexes, if
+            passed during predict.
+
+        fh : pd.Index
+            The forecasting horizon as a pandas Index.
+
+        Returns
+        -------
+        Any
+            Any object containing the data needed for the effect. The object will be
+            passed to `predict` method as `data` argument.
+        """
+        array = series_to_tensor_or_array(X)
+        return array
 
     @property
     def should_skip_predict(self) -> bool:
@@ -105,6 +130,61 @@ class BaseEffect(BaseObject):
         ):
             return True
         return False
+
+    def _predict(
+        self,
+        data: Dict,
+        predicted_effects: Dict[str, jnp.ndarray],
+    ) -> jnp.ndarray:
+        """Apply and return the effect values.
+
+        Parameters
+        ----------
+        data : Any
+            Data obtained from the transformed method.
+
+        predicted_effects : Dict[str, jnp.ndarray], optional
+            A dictionary containing the predicted effects, by default None.
+
+        Returns
+        -------
+        jnp.ndarray
+            An array with shape (T,1) for univariate timeseries, or (N, T, 1) for
+            multivariate timeseries, where T is the number of timepoints and N is the
+            number of series.
+        """
+        raise NotImplementedError("Subclasses must implement _predict()")
+
+    @property
+    def input_feature_column_names(self) -> List[str]:
+        """Return the input feature columns names."""
+        return self._input_feature_column_names
+
+    def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1.0):
+        """Customize the initialization of the effect.
+
+        This method is called by the `fit()` method and can be overridden by
+        subclasses to provide additional initialization logic.
+
+        Parameters
+        ----------
+        y : pd.DataFrame
+            The timeseries dataframe
+
+        X : pd.DataFrame
+            The DataFrame to initialize the effect.
+
+        scale : float, optional
+            The scale of the timeseries. For multivariate timeseries, this is
+            a dataframe. For univariate, it is a simple float.
+        """
+        pass
+
+    def __call__(
+        self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]
+    ) -> jnp.ndarray:
+        """Run the processes to calculate effect as a function."""
+        return self.predict(data=data, predicted_effects=predicted_effects)
 
     def fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1.0):
         """Initialize the effect.
@@ -153,25 +233,34 @@ class BaseEffect(BaseObject):
         self._fit(y=y, X=X, scale=scale)
         self._is_fitted = True
 
-    def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1.0):
-        """Customize the initialization of the effect.
-
-        This method is called by the `fit()` method and can be overridden by
-        subclasses to provide additional initialization logic.
+    def predict(
+        self,
+        data: Dict,
+        predicted_effects: Optional[Dict[str, jnp.ndarray]] = None,
+    ) -> jnp.ndarray:
+        """Apply and return the effect values.
 
         Parameters
         ----------
-        y : pd.DataFrame
-            The timeseries dataframe
+        data : Any
+            Data obtained from the transformed method.
 
-        X : pd.DataFrame
-            The DataFrame to initialize the effect.
+        predicted_effects : Dict[str, jnp.ndarray], optional
+            A dictionary containing the predicted effects, by default None.
 
-        scale : float, optional
-            The scale of the timeseries. For multivariate timeseries, this is
-            a dataframe. For univariate, it is a simple float.
+        Returns
+        -------
+        jnp.ndarray
+            An array with shape (T,1) for univariate timeseries, or (N, T, 1) for
+            multivariate timeseries, where T is the number of timepoints and N is the
+            number of series.
         """
-        pass
+        if predicted_effects is None:
+            predicted_effects = {}
+
+        x = self._predict(data, predicted_effects)
+
+        return x
 
     def transform(
         self,
@@ -219,95 +308,6 @@ class BaseEffect(BaseObject):
 
         X = X[self.input_feature_column_names]
         return self._transform(X, fh)
-
-    def _transform(
-        self,
-        X: pd.DataFrame,
-        fh: pd.Index,
-    ) -> Any:
-        """Prepare input data to be passed to numpyro model.
-
-        This method receives the Exogenous variables DataFrame and should return a
-        the data needed for the effect. Those data will be passed to the `predict`
-        method as `data` argument.
-
-        Parameters
-        ----------
-        X : pd.DataFrame
-            The input DataFrame containing the exogenous variables for the training
-            time indexes, if passed during fit, or for the forecasting time indexes, if
-            passed during predict.
-
-        fh : pd.Index
-            The forecasting horizon as a pandas Index.
-
-        Returns
-        -------
-        Any
-            Any object containing the data needed for the effect. The object will be
-            passed to `predict` method as `data` argument.
-        """
-        array = series_to_tensor_or_array(X)
-        return array
-
-    def predict(
-        self,
-        data: Dict,
-        predicted_effects: Optional[Dict[str, jnp.ndarray]] = None,
-    ) -> jnp.ndarray:
-        """Apply and return the effect values.
-
-        Parameters
-        ----------
-        data : Any
-            Data obtained from the transformed method.
-
-        predicted_effects : Dict[str, jnp.ndarray], optional
-            A dictionary containing the predicted effects, by default None.
-
-        Returns
-        -------
-        jnp.ndarray
-            An array with shape (T,1) for univariate timeseries, or (N, T, 1) for
-            multivariate timeseries, where T is the number of timepoints and N is the
-            number of series.
-        """
-        if predicted_effects is None:
-            predicted_effects = {}
-
-        x = self._predict(data, predicted_effects)
-
-        return x
-
-    def _predict(
-        self,
-        data: Dict,
-        predicted_effects: Dict[str, jnp.ndarray],
-    ) -> jnp.ndarray:
-        """Apply and return the effect values.
-
-        Parameters
-        ----------
-        data : Any
-            Data obtained from the transformed method.
-
-        predicted_effects : Dict[str, jnp.ndarray], optional
-            A dictionary containing the predicted effects, by default None.
-
-        Returns
-        -------
-        jnp.ndarray
-            An array with shape (T,1) for univariate timeseries, or (N, T, 1) for
-            multivariate timeseries, where T is the number of timepoints and N is the
-            number of series.
-        """
-        raise NotImplementedError("Subclasses must implement _predict()")
-
-    def __call__(
-        self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]
-    ) -> jnp.ndarray:
-        """Run the processes to calculate effect as a function."""
-        return self.predict(data=data, predicted_effects=predicted_effects)
 
 
 class BaseAdditiveOrMultiplicativeEffect(BaseEffect):
