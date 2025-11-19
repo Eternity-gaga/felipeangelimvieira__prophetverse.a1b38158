@@ -70,7 +70,4 @@ class LinearEffect(BaseAdditiveOrMultiplicativeEffect):
         if coefficients.ndim == 1:
             coefficients = jnp.expand_dims(coefficients, axis=-1)
 
-        if data.ndim == 3 and coefficients.ndim == 2:
-            coefficients = jnp.expand_dims(coefficients, axis=0)
-
         return matrix_multiplication(data, coefficients)
