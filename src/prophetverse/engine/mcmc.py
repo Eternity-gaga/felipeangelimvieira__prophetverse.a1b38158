@@ -127,8 +127,9 @@ class MCMCInferenceEngine(BaseInferenceEngine):
             The predictive samples.
         """
         predictive = Predictive(
-            self.model_, self.posterior_samples_, num_samples=self.num_samples
+            self.model_,
+            posterior_samples=self.posterior_samples_,
+            return_sites=None,
         )
-
         self.samples_predictive_ = predictive(self._rng_key, **kwargs)
         return self.samples_predictive_
