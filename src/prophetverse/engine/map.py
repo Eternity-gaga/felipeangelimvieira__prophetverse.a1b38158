@@ -94,48 +94,37 @@ class MAPInferenceEngine(BaseInferenceEngine):
         self
             The updated MAPInferenceEngine object.
         """
-        self.guide_ = AutoDelta(self.model_, init_loc_fn=init_to_mean())
-
-        def get_result(
-            rng_key,
-            model,
-            guide,
-            optimizer,
-            num_steps,
-            progress_bar,
-            stable_update,
-            **kwargs,
-        ) -> SVIRunResult:
-            svi_ = SVI(
-                model,
-                guide,
-                optimizer,
-                loss=Trace_ELBO(),
-            )
-            return svi_.run(
-                rng_key=rng_key,
-                progress_bar=progress_bar,
-                stable_update=stable_update,
-                num_steps=num_steps,
-                **kwargs,
-            )
-
-        self.run_results_: SVIRunResult = get_result(
-            self._rng_key,
-            self.model_,
-            self.guide_,
-            self._optimizer.create_optimizer(),
-            self.num_steps,
-            stable_update=self.stable_update,
-            progress_bar=self.progress_bar,
-            **kwargs,
+        # Create AutoDelta guide for MAP estimation
+        self.guide_ = AutoDelta(
+            self.model,
+            init_loc_fn=init_to_mean,
         )
 
+        # Initialize SVI with model, guide, optimizer and ELBO loss
+        svi = SVI(
+            self.model,
+            self.guide_,
+            self._optimizer.optimizer,
+            loss=Trace_ELBO(),
+        )
+
+        # Run optimization
+        self.run_results_ = svi.run(
+            self._rng_key,
+            self.num_steps,
+            progress_bar=self.progress_bar,
+            stable_update=self.stable_update,
+            **kwargs
+        )
+
+        # Check for NaN losses
         self.raise_error_if_nan_loss(self.run_results_)
 
+        # Store the optimized parameters
         self.posterior_samples_ = self.guide_.sample_posterior(
-            self._rng_key, params=self.run_results_.params, **kwargs
+            self._rng_key, self.run_results_.params
         )
+
         return self
 
     def raise_error_if_nan_loss(self, run_results: SVIRunResult):
