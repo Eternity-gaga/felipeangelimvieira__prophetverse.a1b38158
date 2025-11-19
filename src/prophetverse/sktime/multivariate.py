@@ -233,71 +233,35 @@ class HierarchicalProphet(BaseProphetForecaster):
         dict
             A dictionary containing the model data.
         """
-        # Handling series without __total indexes
-        self.aggregator_ = Aggregator()
-        self.original_y_indexes_ = y.index
-        fh = y.index.get_level_values(-1).unique()
-        y = self.aggregator_.fit_transform(y)
-
-        # Updating internal _y of sktime because BaseBayesianForecaster
-        # uses it to convert
-        # Forecast Horizon into multiindex correcly
-        self.internal_y_indexes_ = y.index
-
-        # Convert inputs to array, including the time index
+        # Get bottom level series from hierarchical data
         y_bottom = loc_bottom_series(y)
-        y_bottom_arrays = series_to_tensor(y_bottom)
-
-        # If no exogenous variables, create empty DataFrame
-        # Else, aggregate exogenous variables and transform them
-        if X is None or X.columns.empty:
-            X = pd.DataFrame(index=y.index)
-
-        X_bottom = loc_bottom_series(X)
-
-        if self.feature_transformer is not None:
-            X_bottom = self.feature_transformer.fit_transform(X_bottom)
-
-        self._has_exogenous_variables = (
-            X_bottom is not None and not X_bottom.columns.empty
-        )
-
-        if self._has_exogenous_variables:
-            shared_features = self.shared_features
-            if shared_features is None:
-                shared_features = []
-
-            self.expand_columns_transformer_ = ExpandColumnPerLevel(
-                X_bottom.columns.difference(shared_features).to_list()
-            ).fit(X_bottom)
+    
+        # Process exogenous variables if they exist
+        if X is not None and self._has_exogenous_variables:
+            X_bottom = loc_bottom_series(X)
+            if self.feature_transformer is not None:
+                X_bottom = self.feature_transformer.transform(X_bottom)
             X_bottom = self.expand_columns_transformer_.transform(X_bottom)
-
         else:
-            self._exogenous_effects_and_columns = {}
-            exogenous_data = {}
-
-        # Trend model
-        self.trend_model_ = self._get_trend_model()
-        self.trend_model_.fit(X=X_bottom, y=y_bottom, scale=self._scale)
-        trend_data = self.trend_model_.transform(X=X_bottom, fh=fh)
-
-        self._fit_effects(X_bottom, y_bottom)
-        exogenous_data = self._transform_effects(X_bottom, fh=fh)
-
-        self.fit_and_predict_data_ = {
-            "trend_model": self.trend_model_,
-            "exogenous_effects": self.non_skipped_exogenous_effect,
-            "correlation_matrix_concentration": self.correlation_matrix_concentration,
+            X_bottom = None
+    
+        # Prepare trend data
+        trend_data = self.trend_model_.transform(X=X_bottom, fh=y_bottom.index.get_level_values(-1))
+    
+        # Prepare exogenous effect data if needed
+        exogenous_data = self._transform_effects(X=X_bottom, fh=y_bottom.index.get_level_values(-1)) if X_bottom is not None else None
+    
+        # Convert y to tensor format
+        y_tensor = series_to_tensor(y_bottom)
+    
+        return {
+            "y": y_tensor,
+            "data": exogenous_data,
+            "trend_data": trend_data,
             "noise_scale": self.noise_scale,
-            "is_single_series": self.n_series == 1,
+            "correlation_matrix_concentration": self.correlation_matrix_concentration,
+            "shared_features": self.shared_features if self.shared_features is not None else [],
         }
-
-        return dict(
-            y=y_bottom_arrays,
-            data=exogenous_data,
-            trend_data=trend_data,
-            **self.fit_and_predict_data_,
-        )
 
     def _get_predict_data(self, X: pd.DataFrame, fh: ForecastingHorizon) -> np.ndarray:
         """Generate samples for the given exogenous variables and forecasting horizon.
