@@ -1024,11 +1024,8 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
             if X is not None:
                 columns = self._match_columns(X.columns, regex)
-                X_columns = X[columns]
             else:
-                X_columns = None
-
-            effect = effect.clone()
+                pass
 
             effect.fit(  # type: ignore[attr-defined]
                 X=X_columns, y=y, scale=self._scale
@@ -1042,7 +1039,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
                 warnings.warn(msg, UserWarning, stacklevel=2)
 
             if not len(columns):
-                msg = f"No columns match the regex {regex}"
                 warnings.warn(msg, UserWarning, stacklevel=2)
 
             columns_with_effects = columns_with_effects.union(columns)
