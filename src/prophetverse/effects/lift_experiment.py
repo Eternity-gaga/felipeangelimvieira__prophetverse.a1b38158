@@ -108,9 +108,8 @@ class LiftExperimentLikelihood(BaseEffect):
 
         return data_dict
 
-    def _predict(
-        self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]
-    ) -> jnp.ndarray:
+    def _predict(self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]
+        ) ->jnp.ndarray:
         """Apply and return the effect values.
 
         Parameters
@@ -128,19 +127,20 @@ class LiftExperimentLikelihood(BaseEffect):
         """
         observed_lift = data["observed_lift"]
         obs_mask = data["obs_mask"]
-
-        x = self.effect.predict(
-            data=data["inner_effect_data"], predicted_effects=predicted_effects
-        )
-
-        with numpyro.handlers.mask(mask=obs_mask):
-            numpyro.sample(
-                "lift_experiment",
-                dist.Normal(x, self.prior_scale),
-                obs=observed_lift,
+    
+        # Get the inner effect predictions
+        inner_effect = predicted_effects[self.effect.__class__.__name__]
+    
+        # Apply normal likelihood to the difference where observations are available
+        with numpyro.plate("lift_observations", len(observed_lift)):
+            numpyro.factor(
+                "lift_likelihood",
+                dist.Normal(inner_effect[obs_mask], self.prior_scale).log_prob(
+                    observed_lift[obs_mask]
+                ),
             )
-
-        return x
+    
+        return inner_effect * self.timeseries_scale
 
     @property
     def input_feature_column_names(self) -> List[str]:
