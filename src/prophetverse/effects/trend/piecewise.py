@@ -121,22 +121,19 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         """
         if self._series_idx is None:
             return fh
-
-        idx_list = self._series_idx.to_list()
-        idx_list = [x if isinstance(x, tuple) else (x,) for x in idx_list]
-        # Create a new multi-index combining the existing levels with the new time index
-        new_idx_tuples = list(
-            map(
-                lambda x: (
-                    *x[0],
-                    x[1],
-                ),
-                # Create a cross product of current indexes
-                # and dates in fh
-                itertools.product(idx_list, fh.to_list()),
-            )
+    
+        # Create MultiIndex with all combinations of series and time points
+        names = self._index_names
+        if names is None:
+            names = ['series', 'time']
+        elif len(names) == 1:
+            names = ['series'] + names
+        
+        idx = pd.MultiIndex.from_product(
+            [self._series_idx, fh],
+            names=names
         )
-        return pd.MultiIndex.from_tuples(new_idx_tuples, names=self._index_names)
+        return idx
 
     def _transform(self, X: pd.DataFrame, fh: pd.Index) -> dict:
         """
