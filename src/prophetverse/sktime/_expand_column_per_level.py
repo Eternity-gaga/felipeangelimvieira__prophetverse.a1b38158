@@ -61,27 +61,20 @@ class ExpandColumnPerLevel(BaseTransformer):
             for pattern in regex_patterns
             if pattern.match(str(col))
         }
-
-        self.new_columns_ = {}
         # Ensure identifiers are tuples
         if X.index.nlevels == 1:
-            self.skip_transform_ = True
             self.series_identifiers_ = None
             self.new_columns_ = {col: col for col in self.matched_columns_}
             return self
 
         self.skip_transform_ = False
-        self.series_identifiers_ = [
-            idx if isinstance(idx, tuple) else (idx,)
-            for idx in X.index.droplevel(-1).unique()
-        ]
         for identifier in self.series_identifiers_:
             for col in self.matched_columns_:
                 self.new_columns_[self.get_col_name(col, identifier)] = col
         return self
 
     @classmethod
-    def get_col_name(cls, column: str, identifier: tuple) -> str:
+    def get_col_name(cls, column: str, identifier: tuple) ->str:
         """
         Generate the new column name based on the original name and the identifier.
 
@@ -97,6 +90,7 @@ class ExpandColumnPerLevel(BaseTransformer):
         new_col_name : str
             The new column name.
         """
+        """TODO: Implement this function"""
         return f"{column}_dup_{'-'.join(identifier)}"
 
     def transform(self, X: pd.DataFrame, y: Optional[pd.DataFrame] = None):
