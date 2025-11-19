@@ -481,8 +481,6 @@ class BaseBayesianForecaster(BaseForecaster):
 
             idxs = self.periodindex_to_multiindex(fh_as_index)
 
-            samples_idx = np.arange(data.shape[0])
-
             def _coerce_to_tuple(x):
                 if isinstance(x, tuple):
                     return x
@@ -813,6 +811,8 @@ class BaseBayesianForecaster(BaseForecaster):
         List[Any]
             List of site names.
         """
+        if not hasattr(self, 'posterior_samples_'):
+            return []
         return list(self.posterior_samples_.keys())
 
     def _vectorize_predict_method(
