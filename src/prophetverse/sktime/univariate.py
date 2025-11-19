@@ -274,14 +274,9 @@ class Prophetverse(BaseProphetForecaster):
         if self.feature_transformer is not None:
 
             X = self.feature_transformer.fit_transform(X)
-
-        self._has_exogenous = ~X.columns.empty
         X = X.loc[y.index]
 
-        trend_data = self.trend_model_.transform(X=X, fh=fh)
-
         self._fit_effects(X, y)
-        exogenous_data = self._transform_effects(X, fh=fh)
 
         y_array = jnp.array(y.values.flatten()).reshape((-1, 1))
 
