@@ -28,21 +28,21 @@ class LogEffect(BaseAdditiveOrMultiplicativeEffect):
         Either "additive" or "multiplicative", by default "multiplicative"
     """
 
-    def __init__(
-        self,
-        effect_mode: EFFECT_APPLICATION_TYPE = "multiplicative",
-        scale_prior: Optional[Distribution] = None,
-        rate_prior: Optional[Distribution] = None,
-    ):
-        self.scale_prior = scale_prior or dist.Gamma(1, 1)
-        self.rate_prior = rate_prior or dist.Gamma(1, 1)
+    def __init__(self, effect_mode: EFFECT_APPLICATION_TYPE=
+        'multiplicative', scale_prior: Optional[Distribution]=None,
+        rate_prior: Optional[Distribution]=None):
+        """Initialize the LogEffect with given parameters and priors."""
+        if scale_prior is None:
+            scale_prior = dist.Gamma(1, 1)
+        if rate_prior is None:
+            rate_prior = dist.Gamma(1, 1)
+            
         super().__init__(effect_mode=effect_mode)
+        self.scale_prior = scale_prior
+        self.rate_prior = rate_prior
 
-    def _predict(  # type: ignore[override]
-        self,
-        data: jnp.ndarray,
-        predicted_effects: Optional[Dict[str, jnp.ndarray]] = None,
-    ) -> jnp.ndarray:
+    def _predict(self, data: jnp.ndarray, predicted_effects: Optional[Dict[
+        str, jnp.ndarray]]=None) -> jnp.ndarray:
         """Apply and return the effect values.
 
         Parameters
@@ -60,8 +60,11 @@ class LogEffect(BaseAdditiveOrMultiplicativeEffect):
             multivariate timeseries, where T is the number of timepoints and N is the
             number of series.
         """
-        scale = numpyro.sample("log_scale", self.scale_prior)
-        rate = numpyro.sample("log_rate", self.rate_prior)
-        effect = scale * jnp.log(jnp.clip(rate * data + 1, 1e-8, None))
-
+        if predicted_effects is None:
+            predicted_effects = {}
+            
+        scale = predicted_effects.get('scale', 1.0)
+        rate = predicted_effects.get('rate', 1.0)
+        
+        effect = scale * jnp.log(rate * data + 1)
         return effect
