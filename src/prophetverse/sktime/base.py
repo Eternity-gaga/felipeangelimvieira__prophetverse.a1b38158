@@ -468,10 +468,6 @@ class BaseBayesianForecaster(BaseForecaster):
         pandas.DataFrame
             A DataFrame containing the predicted samples for all sites.
         """
-        if self._is_vectorized:
-            return self._vectorize_predict_method(
-                "predict_all_sites_samples", X=X, fh=fh
-            )
 
         predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
 
@@ -575,7 +571,7 @@ class BaseBayesianForecaster(BaseForecaster):
             # Map any values that are 0 to 1
             self._scale = self._scale.replace(0, 1)
 
-    def _scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
+    def _scale_y(self, y: pd.DataFrame) ->pd.DataFrame:
         """
         Scales the input DataFrame y (divide it by the scaling factor).
 
@@ -607,7 +603,6 @@ class BaseBayesianForecaster(BaseForecaster):
 
         if isinstance(self._scale, float):
             return y / self._scale
-
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
         return y / scale_for_each_obs
 
@@ -792,9 +787,6 @@ class BaseBayesianForecaster(BaseForecaster):
         """
         import arviz as az
 
-        if var_names is None:
-            var_names = self.var_names
-
         return az.plot_trace(
             az.from_numpyro(self.inference_engine_.mcmc_),
             var_names=var_names,
@@ -975,6 +967,7 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
         This property is for compatibility with _HeterogenousMetaEstimator.
         """
+        return self._get_trend_model()
 
     @property
     def _exogenous_effects(self):
@@ -1109,7 +1102,7 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         return out
 
     @property
-    def non_skipped_exogenous_effect(self) -> dict[str, BaseEffect]:
+    def non_skipped_exogenous_effect(self) ->dict[str, BaseEffect]:
         """
         Return exogenous effect dictionary.
 

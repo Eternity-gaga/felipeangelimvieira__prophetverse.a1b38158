@@ -231,12 +231,6 @@ class Prophetverse(BaseProphetForecaster):
         if self.noise_scale <= 0:
             raise ValueError("noise_scale must be greater than 0.")
 
-        if self.likelihood not in _LIKELIHOOD_MODEL_MAP:
-            raise ValueError(
-                f"likelihood must be one of {list(_LIKELIHOOD_MODEL_MAP.keys())}"
-                + "Got {self.likelihood}."
-            )
-
     def _get_fit_data(self, y, X, fh):
         """
         Prepare the data for the Numpyro model.
@@ -324,9 +318,6 @@ class Prophetverse(BaseProphetForecaster):
         """
         fh_dates = self.fh_to_index(fh)
         fh_as_index = pd.Index(list(fh_dates.to_numpy()))
-
-        if X is None:
-            X = pd.DataFrame(index=fh_as_index)
 
         if self.feature_transformer is not None:
             X = self.feature_transformer.transform(X)
