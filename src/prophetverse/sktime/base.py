@@ -848,25 +848,6 @@ class BaseBayesianForecaster(BaseForecaster):
             return (x,)
 
         outs = []
-        for idx, data in self.forecasters_.iterrows():
-            forecaster = data[0]
-
-            if X is None:
-                _X = None
-            else:
-                _X = get_multiindex_loc(X, [idx])
-                # Keep only index level -1
-                for _ in range(_X.index.nlevels - 1):
-                    _X = _X.droplevel(0)
-            out = getattr(forecaster, methodname)(X=_X, fh=fh)
-
-            if not isinstance(idx, (tuple, list)):
-                idx = [idx]
-            new_index = pd.MultiIndex.from_tuples(
-                [[*idx, *_coerce_to_tuple(dateidx)] for dateidx in out.index]
-            )
-            out.set_index(new_index, inplace=True)
-            outs.append(out)
         return pd.concat(outs, axis=0)
 
 
