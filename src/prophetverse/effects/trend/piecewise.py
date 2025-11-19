@@ -403,9 +403,8 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
             changepoint_prior_scale_vector
         )
 
-    def _suggest_global_trend_and_offset(
-        self, y: pd.DataFrame
-    ) -> Tuple[jnp.array, jnp.array]:
+    def _suggest_global_trend_and_offset(self, y: pd.DataFrame) ->Tuple[jnp.
+        array, jnp.array]:
         """
         Suggest the global trend and offset for the given time series data.
 
@@ -419,17 +418,28 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         Tuple[jnp.array, jnp.array]
             A tuple containing the global trend and offset.
         """
-        t = self._index_to_scaled_timearray(y.index.get_level_values(-1).unique())
-
-        y_array = series_to_tensor(y)
-
-        global_rate = _enforce_array_if_zero_dim(
-            (y_array[:, -1].squeeze() - y_array[:, 0].squeeze())
-            / (t[0].squeeze() - t[-1].squeeze())
+        t_arrays = self._index_to_scaled_timearray(
+            y.index.get_level_values(-1).unique()
         )
-        offset_loc = y_array[:, 0].squeeze() - global_rate * t[0].squeeze()
-
-        return global_rate, offset_loc
+        y_arrays = series_to_tensor(y)
+    
+        # Get first and last time points for each series
+        t0 = t_arrays.min()
+        t1 = t_arrays.max()
+    
+        # Calculate global rate (slope) and offset (intercept) for each series
+        if y_arrays.ndim == 3:  # Multivariate case
+            y0 = y_arrays[:, 0, :]
+            y1 = y_arrays[:, -1, :]
+            global_rates = (y1 - y0) / (t1 - t0)
+            offsets = y0 - global_rates * t0
+        else:  # Univariate case
+            y0 = y_arrays[0]
+            y1 = y_arrays[-1]
+            global_rates = (y1 - y0) / (t1 - t0)
+            offsets = y0 - global_rates * t0
+    
+        return jnp.array(global_rates), jnp.array(offsets)
 
 
 class PiecewiseLogisticTrend(PiecewiseLinearTrend):

@@ -172,9 +172,8 @@ class _LegacyNumpyroOptimizer(BaseOptimizer):
     This class allows the use of any optimizer available in numpyro.optim by name.
     """
 
-    def __init__(
-        self, optimizer_name: str = "Adam", optimizer_kwargs: Optional[dict] = None
-    ):
+    def __init__(self, optimizer_name: str='Adam', optimizer_kwargs:
+        Optional[dict]=None):
         """
         Initialize the _LegacyNumpyroOptimizer.
 
@@ -186,16 +185,10 @@ class _LegacyNumpyroOptimizer(BaseOptimizer):
             Keyword arguments to pass to the optimizer. Default is None.
         """
         self.optimizer_name = optimizer_name
-        self.optimizer_kwargs = optimizer_kwargs
+        self.optimizer_kwargs = optimizer_kwargs or {}
         super().__init__()
 
-        self._optimizer_kwargs = optimizer_kwargs
-        if self.optimizer_name == "Adam" and optimizer_kwargs is None:
-            self._optimizer_kwargs = {"step_size": 0.001}
-        elif self.optimizer_name != "Adam" and optimizer_kwargs is None:
-            self._optimizer_kwargs = {}
-
-    def create_optimizer(self) -> _NumPyroOptim:
+    def create_optimizer(self) ->_NumPyroOptim:
         """
         Create and return a NumPyro optimizer instance.
 
@@ -209,7 +202,14 @@ class _LegacyNumpyroOptimizer(BaseOptimizer):
         AttributeError
             If the specified optimizer_name is not found in numpyro.optim.
         """
-        return getattr(numpyro.optim, self.optimizer_name)(**self._optimizer_kwargs)
+        try:
+            optimizer_class = getattr(numpyro.optim, self.optimizer_name)
+        except AttributeError as e:
+            raise AttributeError(
+                f"Optimizer {self.optimizer_name} not found in numpyro.optim"
+            ) from e
+            
+        return optimizer_class(**self.optimizer_kwargs)
 
 
 class _OptimizerFromCallable(BaseOptimizer):
