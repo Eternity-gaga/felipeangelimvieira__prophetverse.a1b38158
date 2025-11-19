@@ -208,12 +208,17 @@ class HierarchicalProphet(BaseProphetForecaster):
 
     def _validate_hyperparams(self):
         """Validate the hyperparameters of the HierarchicalProphet forecaster."""
-        super()._validate_hyperparams()
-
         if self.noise_scale <= 0:
-            raise ValueError("noise_scale must be greater than 0.")
+            raise ValueError("noise_scale must be positive")
+    
         if self.correlation_matrix_concentration <= 0:
-            raise ValueError("correlation_matrix_concentration must be greater than 0.")
+            raise ValueError("correlation_matrix_concentration must be positive")
+    
+        if self.shared_features is not None and not isinstance(self.shared_features, list):
+            raise ValueError("shared_features must be either None or a list")
+    
+        if self.inference_method not in ["map", "mcmc"]:
+            raise ValueError("inference_method must be either 'map' or 'mcmc'")
 
     def _get_fit_data(self, y, X, fh):
         """
