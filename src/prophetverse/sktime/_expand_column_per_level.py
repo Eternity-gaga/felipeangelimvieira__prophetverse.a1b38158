@@ -34,10 +34,6 @@ class ExpandColumnPerLevel(BaseTransformer):
         Transform the input data by expanding the columns.
     """
 
-    def __init__(self, columns_regex: list[str]):
-        self.columns_regex = columns_regex
-        super().__init__()
-
     def fit(self, X: pd.DataFrame, y: Optional[pd.DataFrame] = None):
         """
         Fit the transformer to the input data.
@@ -79,25 +75,6 @@ class ExpandColumnPerLevel(BaseTransformer):
             for col in self.matched_columns_:
                 self.new_columns_[self.get_col_name(col, identifier)] = col
         return self
-
-    @classmethod
-    def get_col_name(cls, column: str, identifier: tuple) -> str:
-        """
-        Generate the new column name based on the original name and the identifier.
-
-        Parameters
-        ----------
-        column : str
-            The original column name.
-        identifier : tuple
-            The identifier for the column.
-
-        Returns
-        -------
-        new_col_name : str
-            The new column name.
-        """
-        return f"{column}_dup_{'-'.join(identifier)}"
 
     def transform(self, X: pd.DataFrame, y: Optional[pd.DataFrame] = None):
         """
@@ -151,3 +128,26 @@ class ExpandColumnPerLevel(BaseTransformer):
                 ].fillna(0)
 
         return X.drop(columns=matched_columns)
+
+    def __init__(self, columns_regex: list[str]):
+        self.columns_regex = columns_regex
+        super().__init__()
+
+    @classmethod
+    def get_col_name(cls, column: str, identifier: tuple) -> str:
+        """
+        Generate the new column name based on the original name and the identifier.
+
+        Parameters
+        ----------
+        column : str
+            The original column name.
+        identifier : tuple
+            The identifier for the column.
+
+        Returns
+        -------
+        new_col_name : str
+            The new column name.
+        """
+        return f"{column}_dup_{'-'.join(identifier)}"
