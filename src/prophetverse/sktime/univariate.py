@@ -205,17 +205,6 @@ class Prophetverse(BaseProphetForecaster):
         self._validate_hyperparams()
 
     @property
-    def model(self):
-        """Return the model function.
-
-        Returns
-        -------
-        Callable
-            A function that can be passed to Numpyro samplers.
-        """
-        return _LIKELIHOOD_MODEL_MAP[self.likelihood]
-
-    @property
     def _likelihood_is_discrete(self) -> bool:
         """Skip scaling if the likelihood is discrete.
 
@@ -223,6 +212,38 @@ class Prophetverse(BaseProphetForecaster):
         create non-integer values.
         """
         return self.likelihood in _DISCRETE_LIKELIHOODS
+
+    @classmethod
+    def get_test_params(cls, parameter_set="default"):  # pragma: no cover
+        """Params to be used in sktime unit tests.
+
+        Parameters
+        ----------
+        parameter_set : str, optional
+            The parameter set to be used (ignored in this implementation)
+
+        Returns
+        -------
+        List[dict[str, int]]
+            A list of dictionaries containing the test parameters.
+        """
+        from prophetverse.effects.trend import FlatTrend
+        from prophetverse.engine import MCMCInferenceEngine
+
+        params = [
+            {
+                "optimizer_steps": 1,
+                "inference_method": "map",
+            },
+            {
+                "inference_engine": MCMCInferenceEngine(
+                    num_chains=1, num_samples=1, num_warmup=1
+                ),
+                "trend": FlatTrend(),
+            },
+        ]
+
+        return params
 
     def _validate_hyperparams(self):
         """Validate the hyperparameters."""
@@ -236,6 +257,17 @@ class Prophetverse(BaseProphetForecaster):
                 f"likelihood must be one of {list(_LIKELIHOOD_MODEL_MAP.keys())}"
                 + "Got {self.likelihood}."
             )
+
+    @property
+    def model(self):
+        """Return the model function.
+
+        Returns
+        -------
+        Callable
+            A function that can be passed to Numpyro samplers.
+        """
+        return _LIKELIHOOD_MODEL_MAP[self.likelihood]
 
     def _get_fit_data(self, y, X, fh):
         """
@@ -325,9 +357,6 @@ class Prophetverse(BaseProphetForecaster):
         fh_dates = self.fh_to_index(fh)
         fh_as_index = pd.Index(list(fh_dates.to_numpy()))
 
-        if X is None:
-            X = pd.DataFrame(index=fh_as_index)
-
         if self.feature_transformer is not None:
             X = self.feature_transformer.transform(X)
 
@@ -343,38 +372,6 @@ class Prophetverse(BaseProphetForecaster):
             trend_data=trend_data,
             **self.fit_and_predict_data_,
         )
-
-    @classmethod
-    def get_test_params(cls, parameter_set="default"):  # pragma: no cover
-        """Params to be used in sktime unit tests.
-
-        Parameters
-        ----------
-        parameter_set : str, optional
-            The parameter set to be used (ignored in this implementation)
-
-        Returns
-        -------
-        List[dict[str, int]]
-            A list of dictionaries containing the test parameters.
-        """
-        from prophetverse.effects.trend import FlatTrend
-        from prophetverse.engine import MCMCInferenceEngine
-
-        params = [
-            {
-                "optimizer_steps": 1,
-                "inference_method": "map",
-            },
-            {
-                "inference_engine": MCMCInferenceEngine(
-                    num_chains=1, num_samples=1, num_warmup=1
-                ),
-                "trend": FlatTrend(),
-            },
-        ]
-
-        return params
 
 
 class Prophet(Prophetverse):

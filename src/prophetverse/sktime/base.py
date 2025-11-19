@@ -683,7 +683,8 @@ class BaseBayesianForecaster(BaseForecaster):
 
         return quantiles
 
-    def periodindex_to_multiindex(self, periodindex: pd.PeriodIndex) -> pd.MultiIndex:
+    def periodindex_to_multiindex(self, periodindex: pd.PeriodIndex
+        ) ->pd.MultiIndex:
         """
         Convert a PeriodIndex to a MultiIndex.
 
@@ -697,24 +698,10 @@ class BaseBayesianForecaster(BaseForecaster):
         pd.MultiIndex
             Converted MultiIndex.
         """
-        if self._y.index.nlevels == 1:
-            return periodindex
-
-        series_id_tuples = self.internal_y_indexes_.droplevel(-1).unique().tolist()
-
-        # Check if base_levels 0 is a iterable:
-        if not isinstance(series_id_tuples[0], tuple):
-            series_id_tuples = [(x,) for x in series_id_tuples]
-
-        series_id_tuples = self._filter_series_tuples(series_id_tuples)
-
-        return pd.Index(
-            map(
-                lambda x: (*x[0], x[1]),
-                itertools.product(series_id_tuples, periodindex),
-            ),
-            name=self.internal_y_indexes_.names,
-        )
+        # Convert each period in the index to a single-element tuple
+        tuples = [(x,) for x in periodindex]
+        # Create MultiIndex from tuples, preserving the name
+        return pd.MultiIndex.from_tuples(tuples, names=[periodindex.name])
 
     def _filter_series_tuples(self, levels: List[Tuple]) -> List[Tuple]:
         """Filter series levels.
@@ -1109,7 +1096,7 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         return out
 
     @property
-    def non_skipped_exogenous_effect(self) -> dict[str, BaseEffect]:
+    def non_skipped_exogenous_effect(self) ->dict[str, BaseEffect]:
         """
         Return exogenous effect dictionary.
 
