@@ -380,7 +380,7 @@ class BaseBayesianForecaster(BaseForecaster):
 
         return self._inv_scale_y(out)
 
-    def _postprocess_output(self, y: pd.DataFrame) -> pd.DataFrame:
+    def _postprocess_output(self, y: pd.DataFrame) ->pd.DataFrame:
         """Postprocess outputs. Default to do nothing.
 
         This method is a placeholder for child classes that may need
