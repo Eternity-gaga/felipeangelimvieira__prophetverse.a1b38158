@@ -506,7 +506,8 @@ class BaseBayesianForecaster(BaseForecaster):
 
         return df
 
-    def predict_samples(self, fh: ForecastingHorizon, X: Optional[pd.DataFrame] = None):
+    def predict_samples(self, fh: ForecastingHorizon, X: Optional[pd.DataFrame]
+        =None):
         """
         Generate samples from the posterior predictive distribution.
 
@@ -525,19 +526,25 @@ class BaseBayesianForecaster(BaseForecaster):
         if self._is_vectorized:
             return self._vectorize_predict_method("predict_samples", X=X, fh=fh)
 
-        fh_as_index = self.fh_to_index(fh)
-
         predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
-
-        observation_site = predictive_samples_["obs"]
-        n_samples = predictive_samples_["obs"].shape[0]
-        preds = pd.DataFrame(
-            data=observation_site.T.reshape((-1, n_samples)),
-            columns=list(range(n_samples)),
-            index=self.periodindex_to_multiindex(fh_as_index),
-        ).sort_index()
-
-        return self._inv_scale_y(preds)
+        mean_samples = predictive_samples_["mean"]
+    
+        fh_as_index = self.fh_to_index(fh)
+        samples_idx = np.arange(mean_samples.shape[0])
+    
+        # Create MultiIndex with sample numbers and time indices
+        idx = pd.MultiIndex.from_product(
+            [samples_idx, fh_as_index],
+            names=["sample", fh_as_index.name or "time"]
+        )
+    
+        # Create DataFrame with samples
+        df = pd.DataFrame(
+            data={"y": mean_samples.flatten()},
+            index=idx
+        )
+    
+        return self._inv_scale_y(df)
 
     def _set_y_scales(self, y: pd.DataFrame):
         """
