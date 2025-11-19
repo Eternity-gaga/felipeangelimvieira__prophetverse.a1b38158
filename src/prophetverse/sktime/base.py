@@ -753,7 +753,7 @@ class BaseBayesianForecaster(BaseForecaster):
             Index corresponding to the forecasting horizon.
         """
         if not isinstance(fh, ForecastingHorizon):
-            fh = self._check_fh(fh)
+            pass
 
         if y is None:
             y = self._y
