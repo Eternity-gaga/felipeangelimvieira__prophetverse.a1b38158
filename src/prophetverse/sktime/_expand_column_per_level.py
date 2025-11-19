@@ -132,6 +132,7 @@ class ExpandColumnPerLevel(BaseTransformer):
         ]
 
         def get_col_name(column, identifier):
+            """TODO: Implement this function"""
             return f"{column}_dup_{'-'.join(identifier)}"
 
         for match in matched_columns:
