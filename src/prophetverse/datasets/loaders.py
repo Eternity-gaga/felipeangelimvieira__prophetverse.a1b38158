@@ -81,15 +81,11 @@ def load_tensorflow_github_stars():
     pd.DataFrame
         The TensorFlow GitHub stars dataset.
     """
-    df = pd.read_csv(
-        DATASET_MODULE_PATH / "raw/tensorflow_tensorflow-stars-history.csv"
-    )
-    df["date"] = pd.to_datetime(df["date"], format="%d-%m-%Y").dt.to_period("D")
-    df = df.set_index("date")
-    df = df.sort_index()
-    y = df[["day-stars"]]
-
-    return y
+    url = "https://raw.githubusercontent.com/facebook/prophet/main/examples/example_wp_log_R.csv"
+    df = pd.read_csv(url)
+    df = df.rename(columns={"ds": "date", "y": "stars"})
+    df["date"] = pd.to_datetime(df["date"]).dt.to_period("D")
+    return df.set_index("date")[["stars"]]
 
 
 def load_pedestrian_count():
