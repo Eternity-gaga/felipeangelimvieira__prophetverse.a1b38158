@@ -309,11 +309,25 @@ class BaseBayesianForecaster(BaseForecaster):
         pd.DataFrame
             Point forecasts for the forecasting horizon.
         """
-        predictive_samples = self.predict_components(fh=fh, X=X)
-        mean = predictive_samples["mean"]
-        y_pred = mean.to_frame(self._y.columns[0])
+        if self._is_vectorized:
+            return self._vectorize_predict_method("_predict", X=X, fh=fh)
 
-        return self._postprocess_output(y_pred)
+        predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
+        observation_samples = predictive_samples_["obs"]
+    
+        # Compute mean across samples
+        point_forecasts = observation_samples.mean(axis=0)
+    
+        # Convert forecast horizon to index
+        fh_as_index = self.fh_to_index(fh)
+    
+        # Create DataFrame with predictions
+        preds = pd.DataFrame(
+            data=point_forecasts,
+            index=self.periodindex_to_multiindex(fh_as_index),
+        ).sort_index()
+    
+        return self._inv_scale_y(preds)
 
     def predict_all_sites(self, fh: ForecastingHorizon, X: pd.DataFrame = None):
         """
