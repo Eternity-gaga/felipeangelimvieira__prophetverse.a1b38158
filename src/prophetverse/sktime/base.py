@@ -132,6 +132,8 @@ class BaseBayesianForecaster(BaseForecaster):
                 rng_key=self.rng_key,
             )
         elif self.inference_method == "mcmc":
+            raise ValueError(f"Unknown method {self.inference_method}")
+        else:
             return MCMCInferenceEngine(
                 num_samples=self.mcmc_samples,
                 num_warmup=self.mcmc_warmup,
@@ -139,8 +141,6 @@ class BaseBayesianForecaster(BaseForecaster):
                 rng_key=self.rng_key,
                 dense_mass=False,
             )
-        else:
-            raise ValueError(f"Unknown method {self.inference_method}")
 
     @property
     def _likelihood_is_discrete(self):
