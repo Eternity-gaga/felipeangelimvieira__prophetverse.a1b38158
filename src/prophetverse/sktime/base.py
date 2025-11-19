@@ -704,7 +704,7 @@ class BaseBayesianForecaster(BaseForecaster):
 
         # Check if base_levels 0 is a iterable:
         if not isinstance(series_id_tuples[0], tuple):
-            series_id_tuples = [(x,) for x in series_id_tuples]
+            pass
 
         series_id_tuples = self._filter_series_tuples(series_id_tuples)
 
