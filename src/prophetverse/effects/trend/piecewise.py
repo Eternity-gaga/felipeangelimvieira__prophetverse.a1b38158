@@ -101,8 +101,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         self._setup_changepoint_prior_vectors(y)
         self._index_names = y.index.names
         self._series_idx = None
-        if y.index.nlevels > 1:
-            self._series_idx = y.index.droplevel(-1).unique()
 
     def _fh_to_index(self, fh: pd.Index) -> Union[pd.Index, pd.MultiIndex]:
         """Convert an index representing the fcst horizon to multiindex if needed.
