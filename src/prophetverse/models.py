@@ -56,9 +56,6 @@ def multivariate_model(
             "std_observation", dist.HalfNormal(jnp.array(noise_scale))
         )
 
-        with numpyro.plate("time", mean.shape[-1], dim=-2):
-            numpyro.sample("obs", dist.Normal(mean, std_observation), obs=y)
-
     else:
 
         std_observation = numpyro.sample(
