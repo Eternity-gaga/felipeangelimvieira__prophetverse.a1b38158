@@ -839,15 +839,11 @@ class BaseBayesianForecaster(BaseForecaster):
         pd.DataFrame
             The output of the method.
         """
-        if not self._is_vectorized:
-            return getattr(self, methodname)(X=X, fh=fh)
-
-        def _coerce_to_tuple(x):
-            if isinstance(x, (tuple, list)):
-                return x
-            return (x,)
 
         outs = []
+        return pd.concat(outs, axis=0)
+        if not self._is_vectorized:
+            return getattr(self, methodname)(X=X, fh=fh)
         for idx, data in self.forecasters_.iterrows():
             forecaster = data[0]
 
@@ -867,7 +863,11 @@ class BaseBayesianForecaster(BaseForecaster):
             )
             out.set_index(new_index, inplace=True)
             outs.append(out)
-        return pd.concat(outs, axis=0)
+
+        def _coerce_to_tuple(x):
+            if isinstance(x, (tuple, list)):
+                return x
+            return (x,)
 
 
 class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
