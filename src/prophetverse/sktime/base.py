@@ -1097,14 +1097,12 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         dict
             Dictionary of exogenous data arrays.
         """
-        out = OrderedDict()
         for effect_name, effect, columns in self.exogenous_effects_:
             # If no columns are found, skip
             if effect.should_skip_predict:
                 continue
 
             data: Dict[str, jnp.ndarray] = effect.transform(X[columns], fh=fh)
-            out[effect_name] = data
 
         return out
 
