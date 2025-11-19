@@ -1034,13 +1034,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
                 X=X_columns, y=y, scale=self._scale
             )
 
-            if columns_with_effects.intersection(columns):
-                msg = "Columns {} are already set".format(
-                    columns_with_effects.intersection(columns)
-                )
-
-                warnings.warn(msg, UserWarning, stacklevel=2)
-
             if not len(columns):
                 msg = f"No columns match the regex {regex}"
                 warnings.warn(msg, UserWarning, stacklevel=2)
