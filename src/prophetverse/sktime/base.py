@@ -1003,83 +1003,52 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
             for ((name, effect), (_, _, regex)) in zip(value, self.exogenous_effects)
         ]
 
-    def _fit_effects(
-        self, X: Union[None, pd.DataFrame], y: Optional[pd.DataFrame] = None
-    ):
+    def _fit_effects(self, X: Union[None, pd.DataFrame], y: Optional[pd.DataFrame]=None):
         """
         Set custom effects for the features.
 
         Parameters
         ----------
-        feature_names : pd.Index
-            List of feature names (obtained with X.columns)
+        X : Union[None, pd.DataFrame]
+            Exogenous variables dataframe
+        y : Optional[pd.DataFrame]
+            Target variable (not used in this implementation)
         """
-        fitted_effects_list_: List[Tuple[str, BaseEffect, List[str]]] = []
-        columns_with_effects: set[str] = set()
-        exogenous_effects: Union[List[Tuple[str, BaseEffect, str]], List] = (
-            self.exogenous_effects or []
-        )
+        if X is None:
+            self.exogenous_effects_ = []
+            return
 
-        for effect_name, effect, regex in exogenous_effects:
+        # Initialize default effect if not provided
+        if self.default_effect is None:
+            self.default_effect = LinearEffect()
 
-            if X is not None:
+        # Initialize list to store fitted effects
+        fitted_effects = []
+
+        # Get all column names from X
+        all_columns = set(X.columns)
+        matched_columns = set()
+
+        # Process each effect specification
+        if self.exogenous_effects is not None:
+            for effect_name, effect, regex in self.exogenous_effects:
+                # Match columns with regex
                 columns = self._match_columns(X.columns, regex)
-                X_columns = X[columns]
-            else:
-                X_columns = None
+            
+                # If no columns matched, skip this effect
+                if len(columns) == 0:
+                    continue
+                
+                # Store the matched columns
+                matched_columns.update(columns)
+                fitted_effects.append((effect_name, effect, columns))
 
-            effect = effect.clone()
+        # Apply default effect to unmatched columns
+        unmatched_columns = list(all_columns - matched_columns)
+        if len(unmatched_columns) > 0:
+            fitted_effects.append(("default", self.default_effect, unmatched_columns))
 
-            effect.fit(  # type: ignore[attr-defined]
-                X=X_columns, y=y, scale=self._scale
-            )
-
-            if columns_with_effects.intersection(columns):
-                msg = "Columns {} are already set".format(
-                    columns_with_effects.intersection(columns)
-                )
-
-                warnings.warn(msg, UserWarning, stacklevel=2)
-
-            if not len(columns):
-                msg = f"No columns match the regex {regex}"
-                warnings.warn(msg, UserWarning, stacklevel=2)
-
-            columns_with_effects = columns_with_effects.union(columns)
-            fitted_effects_list_.append((effect_name, effect, columns))
-
-        if X is not None:
-
-            features_without_effects: List[str] = X.columns.difference(
-                columns_with_effects
-            ).tolist()
-
-            if len(features_without_effects) > 0:
-                X_columns = X[features_without_effects]
-
-                if self.default_effect is None:
-                    default_effect = LinearEffect(
-                        prior=dist.Normal(0, 1),
-                        effect_mode="additive",
-                    )
-                else:
-                    default_effect = self.default_effect
-
-                default_effect = default_effect.clone()
-                default_effect.fit(
-                    X=X[features_without_effects],
-                    y=y,
-                    scale=self._scale,  # type: ignore[attr-defined]
-                )
-                fitted_effects_list_.append(
-                    (
-                        "exogenous_variables_effect",
-                        default_effect,
-                        features_without_effects,
-                    )
-                )
-
-        self.exogenous_effects_ = fitted_effects_list_
+        self.exogenous_effects_ = fitted_effects
 
     def _transform_effects(self, X: pd.DataFrame, fh: pd.Index) -> OrderedDict:
         """
