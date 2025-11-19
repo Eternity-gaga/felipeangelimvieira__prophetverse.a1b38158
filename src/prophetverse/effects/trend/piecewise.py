@@ -202,7 +202,7 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
 
         return trend
 
-    def get_changepoint_matrix(self, idx: pd.PeriodIndex) -> jnp.ndarray:
+    def get_changepoint_matrix(self, idx: pd.PeriodIndex) ->jnp.ndarray:
         """
         Return the changepoint matrix for the given index.
 
@@ -216,14 +216,11 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
             jnp.ndarray: The changepoint matrix.
         """
         t_scaled = self._index_to_scaled_timearray(idx)
-        changepoint_matrix = self._get_multivariate_changepoint_matrix(t_scaled)
-
-        # If only one series, remove the first dimension
-        if changepoint_matrix.shape[0] == 1:
-            if self.squeeze_if_single_series:
-                changepoint_matrix = changepoint_matrix[0]
-
-        return changepoint_matrix
+    
+        if self._series_idx is not None:
+            return self._get_multivariate_changepoint_matrix(t_scaled)
+    
+        return _get_changepoint_matrix(t_scaled, self._changepoint_ts[0])
 
     @property
     def n_changepoint_per_series(self):
