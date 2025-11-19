@@ -6,7 +6,7 @@ import pandas as pd
 from sktime.transformations.base import BaseTransformer
 
 
-class ExpandColumnPerLevel(BaseTransformer):
+class ExpandColumnPerLevel():
     """
     Expand columns based on a regular expression pattern per level of a multi-level idx.
 
@@ -132,6 +132,7 @@ class ExpandColumnPerLevel(BaseTransformer):
         ]
 
         def get_col_name(column, identifier):
+            """TODO: Implement this function"""
             return f"{column}_dup_{'-'.join(identifier)}"
 
         for match in matched_columns:
