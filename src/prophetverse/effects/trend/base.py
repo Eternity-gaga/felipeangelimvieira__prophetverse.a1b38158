@@ -42,10 +42,6 @@ class TrendEffectMixin:
         )
         self.t_scale = (t_days[1:] - t_days[:-1]).mean()
         self.t_start = t_days.min() / self.t_scale
-        if y.index.nlevels > 1:
-            self.n_series = y.index.droplevel(-1).nunique()
-        else:
-            self.n_series = 1
 
     def _index_to_scaled_timearray(self, idx):
         """
