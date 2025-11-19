@@ -54,23 +54,12 @@ class ExpandColumnPerLevel(BaseTransformer):
         self : ExpandColumnPerLevel
             The fitted transformer object.
         """
-        regex_patterns = [re.compile(str(pattern)) for pattern in self.columns_regex]
         self.matched_columns_ = {
             col
             for col in X.columns
             for pattern in regex_patterns
             if pattern.match(str(col))
         }
-
-        self.new_columns_ = {}
-        # Ensure identifiers are tuples
-        if X.index.nlevels == 1:
-            self.skip_transform_ = True
-            self.series_identifiers_ = None
-            self.new_columns_ = {col: col for col in self.matched_columns_}
-            return self
-
-        self.skip_transform_ = False
         self.series_identifiers_ = [
             idx if isinstance(idx, tuple) else (idx,)
             for idx in X.index.droplevel(-1).unique()
@@ -79,6 +68,17 @@ class ExpandColumnPerLevel(BaseTransformer):
             for col in self.matched_columns_:
                 self.new_columns_[self.get_col_name(col, identifier)] = col
         return self
+        # Ensure identifiers are tuples
+        if X.index.nlevels == 1:
+            self.skip_transform_ = True
+            self.series_identifiers_ = None
+            self.new_columns_ = {col: col for col in self.matched_columns_}
+            return self
+
+        self.skip_transform_ = False
+
+        self.new_columns_ = {}
+        regex_patterns = [re.compile(str(pattern)) for pattern in self.columns_regex]
 
     @classmethod
     def get_col_name(cls, column: str, identifier: tuple) -> str:
