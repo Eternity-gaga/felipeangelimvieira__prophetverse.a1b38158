@@ -533,9 +533,7 @@ class PiecewiseLogisticTrend(PiecewiseLinearTrend):
 
         return global_rates, offset
 
-    def _predict(  # type: ignore[override]
-        self, data: jnp.ndarray, predicted_effects=None
-    ) -> jnp.ndarray:
+    def _predict(self, data: jnp.ndarray, predicted_effects=None) ->jnp.ndarray:
         """
         Compute the trend for the given changepoint matrix.
 
@@ -549,15 +547,16 @@ class PiecewiseLogisticTrend(PiecewiseLinearTrend):
         jnp.ndarray
             The computed trend.
         """
-        with numpyro.plate("series", self.n_series, dim=-3):
-            capacity = numpyro.sample("capacity", self.capacity_prior)
-
-        trend = super()._predict(data=data, predicted_effects=predicted_effects)
-        if self.n_series == 1:
-            capacity = capacity.squeeze()
-
-        trend = capacity / (1 + jnp.exp(-trend))
-        return trend
+        # First get the linear trend from parent class
+        linear_trend = super()._predict(data, predicted_effects)
+    
+        # Sample capacity from prior distribution
+        capacity = numpyro.sample("capacity", self.capacity_prior)
+    
+        # Apply logistic transformation
+        logistic_trend = capacity / (1 + jnp.exp(-linear_trend))
+    
+        return logistic_trend
 
 
 def _to_list_if_scalar(x, size=1):
