@@ -75,9 +75,6 @@ class ExpandColumnPerLevel(BaseTransformer):
             idx if isinstance(idx, tuple) else (idx,)
             for idx in X.index.droplevel(-1).unique()
         ]
-        for identifier in self.series_identifiers_:
-            for col in self.matched_columns_:
-                self.new_columns_[self.get_col_name(col, identifier)] = col
         return self
 
     @classmethod
