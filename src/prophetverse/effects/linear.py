@@ -31,14 +31,11 @@ class LinearEffect(BaseAdditiveOrMultiplicativeEffect):
         "supports_multivariate": True,
     }
 
-    def __init__(
-        self,
-        effect_mode: EFFECT_APPLICATION_TYPE = "multiplicative",
-        prior: Optional[Distribution] = None,
-    ):
-        self.prior = prior or dist.Normal(0, 0.1)
-
+    def __init__(self, effect_mode: EFFECT_APPLICATION_TYPE='multiplicative',
+        prior: Optional[Distribution]=None):
+        """TODO: Implement this function"""
         super().__init__(effect_mode=effect_mode)
+        self.prior = prior if prior is not None else dist.Normal(0, 1)
 
     def _predict(
         self,
