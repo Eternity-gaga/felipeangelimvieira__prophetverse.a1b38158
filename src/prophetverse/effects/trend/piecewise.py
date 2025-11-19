@@ -556,7 +556,7 @@ class PiecewiseLogisticTrend(PiecewiseLinearTrend):
         if self.n_series == 1:
             capacity = capacity.squeeze()
 
-        trend = capacity / (1 + jnp.exp(-trend))
+        trend = capacity / (jnp.exp(-trend) + 1)
         return trend
 
 
