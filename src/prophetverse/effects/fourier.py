@@ -124,11 +124,8 @@ class LinearFourierSeasonality(BaseEffect):
 
         return array
 
-    def _predict(
-        self,
-        data: Dict,
-        predicted_effects: Dict[str, jnp.ndarray],
-    ) -> jnp.ndarray:
+    def _predict(self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]
+        ) ->jnp.ndarray:
         """Apply and return the effect values.
 
         Parameters
@@ -146,6 +143,16 @@ class LinearFourierSeasonality(BaseEffect):
             multivariate timeseries, where T is the number of timepoints and N is the
             number of series.
         """
-        return self.linear_effect_.predict(
-            data=data, predicted_effects=predicted_effects
-        )
+        # Get the Fourier features from the transformed data
+        fourier_features = data
+    
+        # Get the predicted coefficients from the linear effect
+        coefficients = predicted_effects[self.linear_effect_.__class__.__name__]
+    
+        # Apply the linear effect by multiplying features with coefficients
+        effect = jnp.dot(fourier_features, coefficients)
+    
+        # Reshape to (T,1) or (N,T,1) depending on input dimensions
+        if len(effect.shape) == 1:
+            return effect[:, jnp.newaxis]
+        return effect[..., jnp.newaxis]
