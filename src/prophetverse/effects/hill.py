@@ -44,11 +44,8 @@ class HillEffect(BaseAdditiveOrMultiplicativeEffect):
 
         super().__init__(effect_mode=effect_mode)
 
-    def _predict(
-        self,
-        data: Dict[str, jnp.ndarray],
-        predicted_effects: Dict[str, jnp.ndarray],
-    ) -> jnp.ndarray:
+    def _predict(self, data: Dict[str, jnp.ndarray], predicted_effects: Dict[
+        str, jnp.ndarray]) ->jnp.ndarray:
         """Apply and return the effect values.
 
         Parameters
@@ -64,10 +61,14 @@ class HillEffect(BaseAdditiveOrMultiplicativeEffect):
         jnp.ndarray
             An array with shape (T,1) for univariate timeseries.
         """
-        half_max = numpyro.sample("half_max", self.half_max_prior)
-        slope = numpyro.sample("slope", self.slope_prior)
-        max_effect = numpyro.sample("max_effect", self.max_effect_prior)
-
-        x = _exponent_safe(data / half_max, -slope)
-        effect = max_effect / (1 + x)
+        half_max = predicted_effects["half_max"]
+        slope = predicted_effects["slope"]
+        max_effect = predicted_effects["max_effect"]
+        x = data["x"]
+    
+        # Compute Hill equation
+        numerator = max_effect * _exponent_safe(x, slope)
+        denominator = _exponent_safe(half_max, slope) + _exponent_safe(x, slope)
+        effect = numerator / denominator
+    
         return effect
