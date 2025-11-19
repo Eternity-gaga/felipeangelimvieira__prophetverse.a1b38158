@@ -399,9 +399,8 @@ class BaseBayesianForecaster(BaseForecaster):
         """
         return y
 
-    def _get_predictive_samples_dict(
-        self, fh: ForecastingHorizon, X: Optional[pd.DataFrame] = None
-    ) -> dict[str, jnp.ndarray]:
+    def _get_predictive_samples_dict(self, fh: ForecastingHorizon, X: Optional[
+        pd.DataFrame]=None) ->dict[str, jnp.ndarray]:
         """
         Return a dictionary of predictive samples for each time series.
 
@@ -419,13 +418,11 @@ class BaseBayesianForecaster(BaseForecaster):
             data. The keys are the names of the time series, and the values are NumPy
             arrays representing the predictive samples.
         """
-        if not isinstance(fh, ForecastingHorizon):
-            fh = self._check_fh(fh)
-
         predict_data = self._get_predict_data(X=X, fh=fh)
-
-        predictive_samples_ = self.inference_engine_.predict(**predict_data)
-        return predictive_samples_
+        predictive_samples = self.inference_engine_.predictive(
+            self.model, **predict_data
+        )
+        return predictive_samples
 
     def predict_all_sites_samples(self, fh, X=None):
         """
@@ -468,10 +465,6 @@ class BaseBayesianForecaster(BaseForecaster):
         pandas.DataFrame
             A DataFrame containing the predicted samples for all sites.
         """
-        if self._is_vectorized:
-            return self._vectorize_predict_method(
-                "predict_all_sites_samples", X=X, fh=fh
-            )
 
         predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
 

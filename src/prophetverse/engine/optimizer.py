@@ -144,8 +144,9 @@ class CosineScheduleAdamOptimizer(BaseOptimizer):
 
 class BFGSOptimizer(BaseOptimizer):
 
-    def __init__(self, learning_rate=1e-3, memory_size=10, scale_init_precond=True):
-
+    def __init__(self, learning_rate=0.001, memory_size=10, scale_init_precond=True
+        ):
+        """TODO: Implement this function"""
         self.learning_rate = learning_rate
         self.memory_size = memory_size
         self.scale_init_precond = scale_init_precond
