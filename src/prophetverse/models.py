@@ -10,17 +10,11 @@ from prophetverse.distributions import GammaReparametrized
 from prophetverse.effects.base import BaseEffect
 
 
-def multivariate_model(
-    y,
-    trend_model: BaseEffect,
-    trend_data: Dict[str, jnp.ndarray],
-    data: Optional[Dict[str, jnp.ndarray]] = None,
-    exogenous_effects: Optional[Dict[str, BaseEffect]] = None,
-    noise_scale=0.05,
-    correlation_matrix_concentration=1.0,
-    is_single_series=False,
-    **kwargs,
-):
+def multivariate_model(y, trend_model: BaseEffect, trend_data: Dict[str,
+    jnp.ndarray], data: Optional[Dict[str, jnp.ndarray]]=None,
+    exogenous_effects: Optional[Dict[str, BaseEffect]]=None, noise_scale=
+    0.05, correlation_matrix_concentration=1.0, is_single_series=False, **
+    kwargs):
     """
     Define the Numpyro multivariate model.
 
@@ -38,53 +32,52 @@ def multivariate_model(
         correlation_matrix_concentration (float): Concentration parameter for the LKJ
         distribution.
     """
-    mean = _compute_mean_univariate(
-        trend_model=trend_model,
-        trend_data=trend_data,
-        data=data,
-        exogenous_effects=exogenous_effects,
+    predicted_effects: Dict[str, jnp.ndarray] = {}
+
+    # Compute trend for all series
+    trend = trend_model(data=trend_data, predicted_effects=predicted_effects)
+    predicted_effects["trend"] = trend
+    numpyro.deterministic("trend", trend)
+
+    mean = trend
+    
+    # Add exogenous effects if they exist
+    if exogenous_effects is not None:
+        for exog_effect_name, exog_effect in exogenous_effects.items():
+            transformed_data = data[exog_effect_name]  # type: ignore[index]
+            with numpyro.handlers.scope(prefix=exog_effect_name):
+                effect = exog_effect(transformed_data, predicted_effects)
+            effect = numpyro.deterministic(exog_effect_name, effect)
+            mean += effect
+            predicted_effects[exog_effect_name] = effect
+
+    # Sample noise scale for each series
+    noise_scale = numpyro.sample(
+        "noise_scale", 
+        dist.HalfNormal(jnp.ones(mean.shape[-1]) * noise_scale)
     )
-
-    if y is not None:
-        y = y.squeeze(-1).T
-
-    mean = numpyro.deterministic("mean", mean)
-    if is_single_series:
-
-        mean = mean.reshape((-1, 1))
-        std_observation = numpyro.sample(
-            "std_observation", dist.HalfNormal(jnp.array(noise_scale))
-        )
-
-        with numpyro.plate("time", mean.shape[-1], dim=-2):
-            numpyro.sample("obs", dist.Normal(mean, std_observation), obs=y)
-
-    else:
-
-        std_observation = numpyro.sample(
-            "std_observation", dist.HalfNormal(jnp.array([noise_scale] * mean.shape[0]))
-        )
-
-        correlation_matrix = numpyro.sample(
+    
+    # Sample correlation matrix if we have multiple series
+    if not is_single_series:
+        corr_mat = numpyro.sample(
             "corr_matrix",
             dist.LKJCholesky(
-                mean.shape[0],
-                concentration=correlation_matrix_concentration,
-            ),
-        )
-
-        cov_mat = (
-            jnp.diag(std_observation) @ correlation_matrix @ jnp.diag(std_observation)
-        )
-
-        cov_mat = jnp.tile(jnp.expand_dims(cov_mat, axis=0), (mean.shape[1], 1, 1))
-
-        with numpyro.plate("time", mean.shape[-1], dim=-2):
-            numpyro.sample(
-                "obs",
-                dist.MultivariateNormal(mean.squeeze(-1).T, scale_tril=cov_mat),
-                obs=y,
+                mean.shape[-1],
+                concentration=correlation_matrix_concentration
             )
+        )
+        # Create covariance matrix
+        scale_tril = jnp.outer(noise_scale, noise_scale) * corr_mat
+    else:
+        scale_tril = noise_scale.reshape(-1, 1)
+
+    # Model observations
+    with numpyro.plate("data", mean.shape[0], dim=-2):
+        numpyro.sample(
+            "obs",
+            dist.MultivariateNormal(mean, scale_tril=scale_tril),
+            obs=y
+        )
 
 
 def univariate_model(
