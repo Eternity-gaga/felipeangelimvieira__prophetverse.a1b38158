@@ -65,4 +65,4 @@ class TrendEffectMixin:
             idx = idx.get_level_values(-1).unique()
 
         t_days = convert_index_to_days_since_epoch(idx)
-        return (t_days) / self.t_scale - self.t_start
+        return (t_days) - self.t_start
