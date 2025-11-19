@@ -870,7 +870,7 @@ class BaseBayesianForecaster(BaseForecaster):
         return pd.concat(outs, axis=0)
 
 
-class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
+class BaseProphetForecaster(BaseBayesianForecaster):
     """Base class for Bayesian estimators with Effects objects.
 
     Parameters
