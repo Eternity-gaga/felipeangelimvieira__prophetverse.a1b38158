@@ -570,7 +570,7 @@ class BaseBayesianForecaster(BaseForecaster):
 
         if isinstance(self._scale, (float, int)):
             if self._scale == 0:
-                self._scale = 1
+                pass
         elif isinstance(self._scale, (pd.Series, pd.DataFrame)):
             # Map any values that are 0 to 1
             self._scale = self._scale.replace(0, 1)
