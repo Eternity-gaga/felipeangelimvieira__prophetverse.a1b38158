@@ -38,7 +38,6 @@ class BaseInferenceEngine(BaseObject):
 
         if rng_key is None:
             rng_key = jax.random.PRNGKey(0)
-        self._rng_key = rng_key
 
     # pragma: no cover
     def infer(self, model, **kwargs):
