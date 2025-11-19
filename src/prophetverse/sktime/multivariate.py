@@ -299,7 +299,8 @@ class HierarchicalProphet(BaseProphetForecaster):
             **self.fit_and_predict_data_,
         )
 
-    def _get_predict_data(self, X: pd.DataFrame, fh: ForecastingHorizon) -> np.ndarray:
+    def _get_predict_data(self, X: pd.DataFrame, fh: ForecastingHorizon
+        ) ->np.ndarray:
         """Generate samples for the given exogenous variables and forecasting horizon.
 
         Parameters
@@ -314,39 +315,25 @@ class HierarchicalProphet(BaseProphetForecaster):
         np.ndarray
             Predicted samples.
         """
-        fh_dates = fh.to_absolute(
-            cutoff=self.internal_y_indexes_.get_level_values(-1).max()
-        )
-        fh_as_index = pd.Index(list(fh_dates.to_numpy()))
+        # If no exogenous variables, return empty array
+        if X is None or X.columns.empty:
+            return np.array([])
 
-        if not isinstance(fh, ForecastingHorizon):
-            fh = self._check_fh(fh)
-
-        if X is None or X.shape[1] == 0:
-            idx = reindex_time_series(self._y, fh_as_index).index
-            X = pd.DataFrame(index=idx)
-            X = self.aggregator_.transform(X)
-
+        # Get bottom level series
         X_bottom = loc_bottom_series(X)
 
-        if self._has_exogenous_variables:
+        # Apply feature transformation if specified
+        if self.feature_transformer is not None:
+            X_bottom = self.feature_transformer.transform(X_bottom)
 
-            assert fh_as_index.isin(
-                X_bottom.index.get_level_values(-1)
-            ).all(), "Missing exogenous variables for some series or dates."
-            if self.feature_transformer is not None:
-                X_bottom = self.feature_transformer.transform(X_bottom)
+        # Expand columns per level for non-shared features
+        if hasattr(self, 'expand_columns_transformer_'):
             X_bottom = self.expand_columns_transformer_.transform(X_bottom)
 
-        trend_data = self.trend_model_.transform(X=X_bottom, fh=fh_as_index)
-        exogenous_data = self._transform_effects(X=X_bottom, fh=fh_as_index)
+        # Transform the exogenous effects
+        exogenous_data = self._transform_effects(X_bottom, fh=fh)
 
-        return dict(
-            y=None,
-            data=exogenous_data,
-            trend_data=trend_data,
-            **self.fit_and_predict_data_,
-        )
+        return exogenous_data
 
     def predict_samples(
         self, fh: ForecastingHorizon, X: Optional[pd.DataFrame] = None
