@@ -54,8 +54,7 @@ class BaseInferenceEngine(BaseObject):
         -------
         The result of the inference.
         """
-        self.model_ = model
-        self._infer(**kwargs)
+        return self._infer(model=model, **kwargs)
 
     # pragma: no cover
     def _infer(self, **kwargs):  # pragma: no cover

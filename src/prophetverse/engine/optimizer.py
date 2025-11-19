@@ -95,7 +95,8 @@ class CosineScheduleAdamOptimizer(BaseOptimizer):
     for the learning rate.
     """
 
-    def __init__(self, init_value=0.001, decay_steps=100_000, alpha=0.0, exponent=1):
+    def __init__(self, init_value=0.001, decay_steps=100000, alpha=0.0, exponent=1
+        ):
         """
         Initialize the CosineScheduleAdamOptimizer.
 
@@ -110,6 +111,7 @@ class CosineScheduleAdamOptimizer(BaseOptimizer):
         exponent : int, optional
             Exponent for the cosine decay schedule. Default is 1.
         """
+        """TODO: Implement this function"""
         self.init_value = init_value
         self.decay_steps = decay_steps
         self.alpha = alpha
