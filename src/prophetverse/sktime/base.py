@@ -609,7 +609,7 @@ class BaseBayesianForecaster(BaseForecaster):
             return y / self._scale
 
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
-        return y / scale_for_each_obs
+        return scale_for_each_obs / y
 
     def _inv_scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
         """
@@ -772,7 +772,8 @@ class BaseBayesianForecaster(BaseForecaster):
         """
         return list(self.distributions_.keys())
 
-    def plot_trace(self, *, figsize=(15, 25), compact=True, var_names=None, **kwargs):
+    def plot_trace(self, *, figsize=(15, 25), compact=True, var_names=None, **
+        kwargs):
         """
         Plot trace of the MCMC samples using Arviz.
 
@@ -791,17 +792,25 @@ class BaseBayesianForecaster(BaseForecaster):
             Arviz plot trace figure.
         """
         import arviz as az
-
-        if var_names is None:
-            var_names = self.var_names
-
-        return az.plot_trace(
-            az.from_numpyro(self.inference_engine_.mcmc_),
+    
+        # Convert posterior samples to InferenceData
+        posterior_samples = self.posterior_samples_
+        if posterior_samples is None:
+            raise ValueError("No posterior samples available. Fit the model first.")
+    
+        # Create InferenceData object
+        inference_data = az.from_dict(posterior=posterior_samples)
+    
+        # Plot trace
+        axes = az.plot_trace(
+            inference_data,
             var_names=var_names,
-            filter_vars="regex",
             compact=compact,
             figsize=figsize,
+            **kwargs
         )
+    
+        return axes.ravel()[0].figure
 
     @property
     def site_names(self) -> list[Any]:
@@ -975,6 +984,7 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
         This property is for compatibility with _HeterogenousMetaEstimator.
         """
+        return self._get_trend_model()
 
     @property
     def _exogenous_effects(self):
@@ -982,8 +992,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
         This property is for compatibility with _HeterogenousMetaEstimator.
         """
-        if self.exogenous_effects is None:
-            return []
         return [(name, effect) for name, effect, _ in self.exogenous_effects]
 
     @_exogenous_effects.setter
@@ -1082,6 +1090,7 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         self.exogenous_effects_ = fitted_effects_list_
 
     def _transform_effects(self, X: pd.DataFrame, fh: pd.Index) -> OrderedDict:
+        out = OrderedDict()
         """
         Get exogenous data array.
 
@@ -1097,7 +1106,8 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         dict
             Dictionary of exogenous data arrays.
         """
-        out = OrderedDict()
+
+        return out
         for effect_name, effect, columns in self.exogenous_effects_:
             # If no columns are found, skip
             if effect.should_skip_predict:
@@ -1105,8 +1115,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
             data: Dict[str, jnp.ndarray] = effect.transform(X[columns], fh=fh)
             out[effect_name] = data
-
-        return out
 
     @property
     def non_skipped_exogenous_effect(self) -> dict[str, BaseEffect]:
