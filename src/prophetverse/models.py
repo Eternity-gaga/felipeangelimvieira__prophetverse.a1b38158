@@ -208,9 +208,8 @@ def univariate_negbinomial_model(
         )
 
 
-def _to_positive(
-    x: jnp.ndarray, smooth_threshold: float, threshold: float = 1e-10
-) -> jnp.ndarray:
+def _to_positive(x: jnp.ndarray, smooth_threshold: float, threshold: float=
+    1e-10) ->jnp.ndarray:
     """Force the values of x to be positive.
 
     Applies a smooth threshold to the values of x to force positive-only outputs.
@@ -230,13 +229,8 @@ def _to_positive(
     jnp.ndarray
         The transformed array.
     """
-    return jnp.clip(
-        jnp.where(
-            x < smooth_threshold, jnp.exp(x - smooth_threshold) * smooth_threshold, x
-        ),
-        threshold,
-        None,
-    )
+    transformed = jnp.log1p(jnp.exp(x * smooth_threshold)) / smooth_threshold
+    return jnp.clip(transformed, a_min=threshold)
 
 
 def _compute_mean_univariate(
