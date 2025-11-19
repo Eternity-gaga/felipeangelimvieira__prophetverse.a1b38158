@@ -56,9 +56,7 @@ class FlatTrend(TrendEffectMixin, BaseEffect):
         idx = X.index
         return jnp.ones((len(idx), 1))
 
-    def _predict(  # type: ignore[override]
-        self, data: jnp.ndarray, predicted_effects=None
-    ) -> jnp.ndarray:
+    def _predict(self, data: jnp.ndarray, predicted_effects=None) ->jnp.ndarray:
         """Apply the trend.
 
         Parameters
@@ -71,21 +69,4 @@ class FlatTrend(TrendEffectMixin, BaseEffect):
         jnp.ndarray
             The forecasted trend
         """
-        # Alias for clarity
-        constant_vector = data
-
-        mean = self.changepoint_prior_loc
-        var = self.changepoint_prior_scale**2
-
-        rate = mean / var
-        concentration = mean * rate
-
-        coefficient = numpyro.sample(
-            "trend_flat_coefficient",
-            dist.Gamma(
-                rate=rate,
-                concentration=concentration,
-            ),
-        )
-
-        return constant_vector * coefficient
+        return data * self.changepoint_prior_loc
