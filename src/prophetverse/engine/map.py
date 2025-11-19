@@ -47,39 +47,6 @@ class MAPInferenceEngine(BaseInferenceEngine):
         "inference_method": "map",
     }
 
-    def __init__(
-        self,
-        optimizer_factory: numpyro.optim._NumPyroOptim = None,
-        optimizer: Optional[BaseOptimizer] = None,
-        num_steps=10_000,
-        num_samples=_DEFAULT_PREDICT_NUM_SAMPLES,
-        rng_key=None,
-        progress_bar: bool = DEFAULT_PROGRESS_BAR,
-        stable_update=False,
-    ):
-
-        self.optimizer_factory = optimizer_factory
-        self.optimizer = optimizer
-        self.num_steps = num_steps
-        self.num_samples = num_samples
-        self.progress_bar = progress_bar
-        self.stable_update = stable_update
-        super().__init__(rng_key)
-
-        deprecation_warning(
-            "optimizer_factory",
-            "0.5.0",
-            "Please use the `optimizer` parameter instead.",
-        )
-
-        if optimizer_factory is None and optimizer is None:
-            optimizer = AdamOptimizer(1e-3)
-
-        if self.optimizer is None and optimizer_factory is not None:
-            optimizer = _OptimizerFromCallable(optimizer_factory)
-
-        self._optimizer = optimizer
-
     def _infer(self, **kwargs):
         """
         Perform MAP inference.
