@@ -98,8 +98,6 @@ def reindex_time_series(df, new_time_index):
     pd.DataFrame
         A DataFrame with the updated time index.
     """
-    if df.index.nlevels == 1:
-        return df.reindex(new_time_index)
 
     # Extract the current indices except for the time index
     levels = df.index.levels[:-1]
