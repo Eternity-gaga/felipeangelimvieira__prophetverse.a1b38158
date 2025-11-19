@@ -282,8 +282,6 @@ class BaseBayesianForecaster(BaseForecaster):
         data = self._get_fit_data(y, X, fh)
 
         self.distributions_ = data.get("distributions", {})
-
-        rng_key = self.rng_key
         if rng_key is None:
             rng_key = jax.random.PRNGKey(24)
 
