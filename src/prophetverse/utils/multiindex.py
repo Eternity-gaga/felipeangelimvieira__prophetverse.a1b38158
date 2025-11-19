@@ -128,6 +128,11 @@ def iterate_all_series(y):
     tuple
         A tuple containing the index and the corresponding series.
     """
-    series = _get_s_matrix(y).index
-    for idx in series:
-        yield idx, y.loc[idx]
+    if y.index.nlevels == 1:
+        yield (y.index[0], y)
+    else:
+        # Get all unique combinations of non-time index levels
+        idx_values = y.index.droplevel(-1).unique()
+        for idx in idx_values:
+            series = get_multiindex_loc(y, [idx])
+            yield (idx, series)
