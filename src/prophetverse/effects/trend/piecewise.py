@@ -553,8 +553,6 @@ class PiecewiseLogisticTrend(PiecewiseLinearTrend):
             capacity = numpyro.sample("capacity", self.capacity_prior)
 
         trend = super()._predict(data=data, predicted_effects=predicted_effects)
-        if self.n_series == 1:
-            capacity = capacity.squeeze()
 
         trend = capacity / (1 + jnp.exp(-trend))
         return trend
