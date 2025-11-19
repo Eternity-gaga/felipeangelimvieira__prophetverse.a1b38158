@@ -562,11 +562,11 @@ class BaseBayesianForecaster(BaseForecaster):
         if self.scale is not None:
             self._scale = self.scale
         elif y.index.nlevels == 1:
-            self._scale = float(y.abs().max().values[0])
-        else:
             self._scale = y.groupby(level=list(range(y.index.nlevels - 1))).agg(
                 lambda x: np.abs(x).max()
             )
+        else:
+            self._scale = float(y.abs().max().values[0])
 
         if isinstance(self._scale, (float, int)):
             if self._scale == 0:
@@ -791,9 +791,6 @@ class BaseBayesianForecaster(BaseForecaster):
             Arviz plot trace figure.
         """
         import arviz as az
-
-        if var_names is None:
-            var_names = self.var_names
 
         return az.plot_trace(
             az.from_numpyro(self.inference_engine_.mcmc_),
