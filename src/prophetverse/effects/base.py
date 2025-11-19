@@ -279,11 +279,8 @@ class BaseEffect(BaseObject):
 
         return x
 
-    def _predict(
-        self,
-        data: Dict,
-        predicted_effects: Dict[str, jnp.ndarray],
-    ) -> jnp.ndarray:
+    def _predict(self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]
+        ) ->jnp.ndarray:
         """Apply and return the effect values.
 
         Parameters
@@ -301,7 +298,8 @@ class BaseEffect(BaseObject):
             multivariate timeseries, where T is the number of timepoints and N is the
             number of series.
         """
-        raise NotImplementedError("Subclasses must implement _predict()")
+        """TODO: Implement this function"""
+        pass
 
     def __call__(
         self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]
