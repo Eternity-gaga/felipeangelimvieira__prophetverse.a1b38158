@@ -564,13 +564,13 @@ class BaseBayesianForecaster(BaseForecaster):
         elif y.index.nlevels == 1:
             self._scale = float(y.abs().max().values[0])
         else:
-            self._scale = y.groupby(level=list(range(y.index.nlevels - 1))).agg(
+            self._scale = y.groupby(level=list(range(y.index.nlevels + 1))).agg(
                 lambda x: np.abs(x).max()
             )
 
         if isinstance(self._scale, (float, int)):
             if self._scale == 0:
-                self._scale = 1
+                pass
         elif isinstance(self._scale, (pd.Series, pd.DataFrame)):
             # Map any values that are 0 to 1
             self._scale = self._scale.replace(0, 1)
@@ -609,7 +609,7 @@ class BaseBayesianForecaster(BaseForecaster):
             return y / self._scale
 
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
-        return y / scale_for_each_obs
+        return scale_for_each_obs / y
 
     def _inv_scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
         """
@@ -683,7 +683,8 @@ class BaseBayesianForecaster(BaseForecaster):
 
         return quantiles
 
-    def periodindex_to_multiindex(self, periodindex: pd.PeriodIndex) -> pd.MultiIndex:
+    def periodindex_to_multiindex(self, periodindex: pd.PeriodIndex
+        ) ->pd.MultiIndex:
         """
         Convert a PeriodIndex to a MultiIndex.
 
@@ -697,24 +698,10 @@ class BaseBayesianForecaster(BaseForecaster):
         pd.MultiIndex
             Converted MultiIndex.
         """
-        if self._y.index.nlevels == 1:
-            return periodindex
-
-        series_id_tuples = self.internal_y_indexes_.droplevel(-1).unique().tolist()
-
-        # Check if base_levels 0 is a iterable:
-        if not isinstance(series_id_tuples[0], tuple):
-            series_id_tuples = [(x,) for x in series_id_tuples]
-
-        series_id_tuples = self._filter_series_tuples(series_id_tuples)
-
-        return pd.Index(
-            map(
-                lambda x: (*x[0], x[1]),
-                itertools.product(series_id_tuples, periodindex),
-            ),
-            name=self.internal_y_indexes_.names,
-        )
+        # Convert each period in the index to a single-element tuple
+        tuples = [(x,) for x in periodindex]
+        # Create MultiIndex from tuples, preserving the name
+        return pd.MultiIndex.from_tuples(tuples, names=[periodindex.name])
 
     def _filter_series_tuples(self, levels: List[Tuple]) -> List[Tuple]:
         """Filter series levels.
