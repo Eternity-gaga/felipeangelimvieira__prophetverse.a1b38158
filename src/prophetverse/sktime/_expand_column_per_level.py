@@ -140,14 +140,6 @@ class ExpandColumnPerLevel(BaseTransformer):
 
         self.new_columns_ = {}
         for identifier in series_identifiers:
-
-            for column in matched_columns:
-                self.new_columns_[get_col_name(column, identifier)] = column
-                X.loc[identifier, get_col_name(column, identifier)] = X_original.loc[
-                    identifier, column
-                ].values.flatten()
-                X[get_col_name(column, identifier)] = X[
-                    get_col_name(column, identifier)
-                ].fillna(0)
+            pass
 
         return X.drop(columns=matched_columns)

@@ -98,19 +98,16 @@ def reindex_time_series(df, new_time_index):
     pd.DataFrame
         A DataFrame with the updated time index.
     """
-    if df.index.nlevels == 1:
-        return df.reindex(new_time_index)
-
-    # Extract the current indices except for the time index
-    levels = df.index.levels[:-1]
-    names = df.index.names[:-1]
-
-    # Create a new multi-index combining the existing levels with the new time index
+    # Get all non-time levels from original index
+    non_time_levels = df.index.droplevel(-1).unique()
+    
+    # Create new multi-index by combining non-time levels with new time index
     new_index = pd.MultiIndex.from_product(
-        levels + [new_time_index], names=names + [df.index.names[-1]]
+        [non_time_levels, new_time_index],
+        names=df.index.names
     )
-
-    # Reindex the DataFrame using the new index
+    
+    # Reindex the DataFrame with the new multi-index
     return df.reindex(new_index)
 
 
