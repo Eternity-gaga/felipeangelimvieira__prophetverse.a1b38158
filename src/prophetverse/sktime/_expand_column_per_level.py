@@ -99,7 +99,7 @@ class ExpandColumnPerLevel(BaseTransformer):
         """
         return f"{column}_dup_{'-'.join(identifier)}"
 
-    def transform(self, X: pd.DataFrame, y: Optional[pd.DataFrame] = None):
+    def transform(self, X: pd.DataFrame, y: Optional[pd.DataFrame]=None):
         """
         Transform the input data by expanding the columns.
 
@@ -116,38 +116,28 @@ class ExpandColumnPerLevel(BaseTransformer):
             The transformed data with expanded columns.
         """
         if self.skip_transform_:
-            return X
-
-        if not isinstance(X.index, pd.MultiIndex):
-            raise ValueError("Input must have a multi-level index")
-        X_original = X.copy()
-        X = X.copy()
-
-        matched_columns = self.matched_columns_
-
-        # Ensure identifiers are tuples
-        series_identifiers = [
-            idx if isinstance(idx, tuple) else (idx,)
-            for idx in X.index.droplevel(-1).unique()
-        ]
-
-        def get_col_name(column, identifier):
-            return f"{column}_dup_{'-'.join(identifier)}"
-
-        for match in matched_columns:
-            for identifier in series_identifiers:
-                X[get_col_name(match, identifier)] = np.float64(0)
-
-        self.new_columns_ = {}
-        for identifier in series_identifiers:
-
-            for column in matched_columns:
-                self.new_columns_[get_col_name(column, identifier)] = column
-                X.loc[identifier, get_col_name(column, identifier)] = X_original.loc[
-                    identifier, column
-                ].values.flatten()
-                X[get_col_name(column, identifier)] = X[
-                    get_col_name(column, identifier)
-                ].fillna(0)
-
-        return X.drop(columns=matched_columns)
+            return X[self.matched_columns_].copy()
+    
+        # Create a new DataFrame with all original columns plus new ones
+        X_transformed = X.copy()
+    
+        # Initialize all new columns with zeros
+        for new_col in self.new_columns_:
+            X_transformed[new_col] = 0.0
+    
+        # For each row, set the appropriate new columns to original values
+        for idx, row in X.iterrows():
+            # Get the current row's identifier (dropping last level)
+            if isinstance(idx, tuple):
+                current_identifier = idx[:-1]
+            else:
+                current_identifier = ()
+        
+            # For each new column that belongs to this identifier, set its value
+            for new_col, orig_col in self.new_columns_.items():
+                # Extract identifier from column name
+                col_identifier = tuple(new_col.split('_dup_')[-1].split('-'))
+                if col_identifier == current_identifier:
+                    X_transformed.loc[idx, new_col] = row[orig_col]
+    
+        return X_transformed

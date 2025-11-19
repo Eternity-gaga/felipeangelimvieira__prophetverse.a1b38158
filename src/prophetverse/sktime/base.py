@@ -343,7 +343,7 @@ class BaseBayesianForecaster(BaseForecaster):
         )
         return self.predict_components(fh=fh, X=X)
 
-    def predict_components(self, fh: ForecastingHorizon, X: pd.DataFrame = None):
+    def predict_components(self, fh: ForecastingHorizon, X: pd.DataFrame=None):
         """
         Predicts the values for all sites.
 
@@ -365,20 +365,24 @@ class BaseBayesianForecaster(BaseForecaster):
             names as columns and the forecast horizon as the index.
         """
         if self._is_vectorized:
-            return self._vectorize_predict_method("predict_all_sites", X=X, fh=fh)
+            return self._vectorize_predict_method("predict_components", X=X, fh=fh)
 
+        predictive_samples = self._get_predictive_samples_dict(fh=fh, X=X)
         fh_as_index = self.fh_to_index(fh)
-        predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
-
-        out = pd.DataFrame(
-            data={
-                site: data.mean(axis=0).flatten()
-                for site, data in predictive_samples_.items()
-            },
-            index=self.periodindex_to_multiindex(fh_as_index),
-        ).sort_index()
-
-        return self._inv_scale_y(out)
+    
+        # Calculate mean for each component
+        component_means = {
+            site: jnp.mean(samples, axis=0) 
+            for site, samples in predictive_samples.items()
+        }
+    
+        # Create DataFrame with components as columns
+        df = pd.DataFrame(
+            component_means,
+            index=self.periodindex_to_multiindex(fh_as_index)
+        )
+    
+        return df
 
     def _postprocess_output(self, y: pd.DataFrame) -> pd.DataFrame:
         """Postprocess outputs. Default to do nothing.
