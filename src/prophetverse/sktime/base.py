@@ -481,8 +481,6 @@ class BaseBayesianForecaster(BaseForecaster):
 
             idxs = self.periodindex_to_multiindex(fh_as_index)
 
-            samples_idx = np.arange(data.shape[0])
-
             def _coerce_to_tuple(x):
                 if isinstance(x, tuple):
                     return x
@@ -1099,9 +1097,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         """
         out = OrderedDict()
         for effect_name, effect, columns in self.exogenous_effects_:
-            # If no columns are found, skip
-            if effect.should_skip_predict:
-                continue
 
             data: Dict[str, jnp.ndarray] = effect.transform(X[columns], fh=fh)
             out[effect_name] = data
