@@ -148,39 +148,17 @@ class HierarchicalProphet(BaseProphetForecaster):
         "capability:pred_int:insample": True,
     }
 
-    def __init__(
-        self,
-        trend: Union[BaseEffect, str] = "linear",
-        changepoint_interval: int = 25,
-        changepoint_range: Union[float, int] = 0.8,
-        changepoint_prior_scale: float = 0.001,
-        offset_prior_scale: float = 0.1,
-        capacity_prior_scale=0.2,
-        capacity_prior_loc=1.1,
-        feature_transformer: BaseTransformer = None,
-        exogenous_effects=None,
-        default_effect=None,
-        shared_features=None,
-        mcmc_samples=2000,
-        mcmc_warmup=200,
-        mcmc_chains=4,
-        inference_method="map",
-        optimizer_name="Adam",
-        optimizer_kwargs=None,
-        optimizer_steps=100_000,
-        noise_scale=0.05,
-        correlation_matrix_concentration=1.0,
-        rng_key=None,
-        inference_engine=None,
-    ):
-
-        self.noise_scale = noise_scale
-        self.shared_features = shared_features
-        self.feature_transformer = feature_transformer
-        self.correlation_matrix_concentration = correlation_matrix_concentration
-
+    def __init__(self, trend: Union[BaseEffect, str]='linear',
+        changepoint_interval: int=25, changepoint_range: Union[float, int]=0.8,
+        changepoint_prior_scale: float=0.001, offset_prior_scale: float=0.1,
+        capacity_prior_scale=0.2, capacity_prior_loc=1.1, feature_transformer:
+        BaseTransformer=None, exogenous_effects=None, default_effect=None,
+        shared_features=None, mcmc_samples=2000, mcmc_warmup=200, mcmc_chains=4,
+        inference_method='map', optimizer_name='Adam', optimizer_kwargs=None,
+        optimizer_steps=100000, noise_scale=0.05,
+        correlation_matrix_concentration=1.0, rng_key=None, inference_engine=None):
+    
         super().__init__(
-            # Trend
             trend=trend,
             changepoint_interval=changepoint_interval,
             changepoint_range=changepoint_range,
@@ -188,23 +166,23 @@ class HierarchicalProphet(BaseProphetForecaster):
             offset_prior_scale=offset_prior_scale,
             capacity_prior_scale=capacity_prior_scale,
             capacity_prior_loc=capacity_prior_loc,
-            # Exog effects
-            default_effect=default_effect,
+            feature_transformer=feature_transformer,
             exogenous_effects=exogenous_effects,
-            # Base Bayesian forecaster
-            rng_key=rng_key,
-            inference_engine=inference_engine,
+            default_effect=default_effect,
+            mcmc_samples=mcmc_samples,
+            mcmc_warmup=mcmc_warmup,
+            mcmc_chains=mcmc_chains,
             inference_method=inference_method,
             optimizer_name=optimizer_name,
             optimizer_kwargs=optimizer_kwargs,
             optimizer_steps=optimizer_steps,
-            mcmc_samples=mcmc_samples,
-            mcmc_warmup=mcmc_warmup,
-            mcmc_chains=mcmc_chains,
+            noise_scale=noise_scale,
+            rng_key=rng_key,
+            inference_engine=inference_engine
         )
-
-        self.model = multivariate_model  # type: ignore[method-assign]
-        self._validate_hyperparams()
+    
+        self.shared_features = [] if shared_features is None else shared_features
+        self.correlation_matrix_concentration = correlation_matrix_concentration
 
     def _validate_hyperparams(self):
         """Validate the hyperparameters of the HierarchicalProphet forecaster."""
