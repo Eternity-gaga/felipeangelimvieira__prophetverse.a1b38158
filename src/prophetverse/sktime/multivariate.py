@@ -348,9 +348,8 @@ class HierarchicalProphet(BaseProphetForecaster):
             **self.fit_and_predict_data_,
         )
 
-    def predict_samples(
-        self, fh: ForecastingHorizon, X: Optional[pd.DataFrame] = None
-    ) -> np.ndarray:
+    def predict_samples(self, fh: ForecastingHorizon, X: Optional[pd.DataFrame]
+        =None) ->np.ndarray:
         """Generate samples for the given exogenous variables and forecasting horizon.
 
         Parameters
@@ -363,9 +362,12 @@ class HierarchicalProphet(BaseProphetForecaster):
         np.ndarray
             Predicted samples.
         """
-        samples = super().predict_samples(X=X, fh=fh)
-
-        return self.aggregator_.transform(samples)
+        predict_data = self._get_predict_data(X, fh)
+        samples = self.model.predict_samples(
+            rng_key=self.rng_key_,
+            **predict_data
+        )
+        return samples
 
     def _filter_series_tuples(self, levels: List[Tuple]) -> List[Tuple]:
         """Filter series tuples, returning only series of interest.
