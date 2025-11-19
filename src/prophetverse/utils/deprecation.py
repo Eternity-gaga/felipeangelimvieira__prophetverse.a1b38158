@@ -3,7 +3,7 @@
 import warnings
 
 
-def deprecation_warning(obj_name, current_version, extra_message=""):
+def deprecation_warning(obj_name, current_version, extra_message=''):
     """
     Generate a deprecation warning for an object.
 
@@ -16,19 +16,7 @@ def deprecation_warning(obj_name, current_version, extra_message=""):
     -------
         str: A deprecation warning message.
     """
-    try:
-        # Parse the current version into components
-        major, minor, patch = map(int, current_version.split("."))
-        # Calculate the deprecation version (1 minor releases ahead)
-        new_minor = minor + 1
-        deprecation_version = f"{major}.{new_minor}.0"
-        # Return the deprecation warning
-        warnings.warn(
-            f"Warning: '{obj_name}' is deprecated and will be removed in version"
-            f" {deprecation_version}. Please update your code to avoid issues. "
-            f"{extra_message}",
-            FutureWarning,
-            stacklevel=2,
-        )
-    except ValueError:
-        raise ValueError("Invalid version format. Expected 'major.minor.patch'.")
+    message = f"{obj_name} is deprecated as of version {current_version}."
+    if extra_message:
+        message += f" {extra_message}"
+    return message
