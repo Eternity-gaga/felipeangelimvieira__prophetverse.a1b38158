@@ -1139,52 +1139,40 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
             If the trend parameter is not one of 'linear', 'logistic', 'flat'
             or a BaseEffect instance.
         """
-        if isinstance(self.trend, str):
-            deprecation_warning(
-                "trend (str)",
-                "0.5.0",
-                "Pass a BaseEffect instance instead.",
-            )
-        # Changepoints and trend
+        if isinstance(self.trend, BaseEffect):
+            return self.trend
+    
         if self.trend == "linear":
             return PiecewiseLinearTrend(
                 changepoint_interval=self.changepoint_interval,
                 changepoint_range=self.changepoint_range,
                 changepoint_prior_scale=self.changepoint_prior_scale,
                 offset_prior_scale=self.offset_prior_scale,
+                raw=False,
             )
-
         elif self.trend == "linear_raw":
             return PiecewiseLinearTrend(
                 changepoint_interval=self.changepoint_interval,
                 changepoint_range=self.changepoint_range,
                 changepoint_prior_scale=self.changepoint_prior_scale,
                 offset_prior_scale=self.offset_prior_scale,
-                remove_seasonality_before_suggesting_initial_vals=False,
+                raw=True,
             )
-
         elif self.trend == "logistic":
             return PiecewiseLogisticTrend(
                 changepoint_interval=self.changepoint_interval,
                 changepoint_range=self.changepoint_range,
                 changepoint_prior_scale=self.changepoint_prior_scale,
                 offset_prior_scale=self.offset_prior_scale,
-                capacity_prior=dist.TransformedDistribution(
-                    dist.HalfNormal(self.capacity_prior_scale),
-                    dist.transforms.AffineTransform(
-                        loc=self.capacity_prior_loc, scale=1
-                    ),
-                ),
+                capacity_prior_scale=self.capacity_prior_scale,
+                capacity_prior_loc=self.capacity_prior_loc,
             )
         elif self.trend == "flat":
-            return FlatTrend(changepoint_prior_scale=self.changepoint_prior_scale)
-
-        elif isinstance(self.trend, BaseEffect):
-            return self.trend
-
-        raise ValueError(
-            "trend must be either 'linear', 'logistic' or a BaseEffect instance."
-        )
+            return FlatTrend()
+        else:
+            raise ValueError(
+                'trend must be either "linear", "linear_raw", "logistic", "flat" or a BaseEffect instance.'
+            )
 
     def _validate_hyperparams(self):
         """Validate the hyperparameters."""
