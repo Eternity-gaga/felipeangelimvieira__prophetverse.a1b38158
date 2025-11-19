@@ -338,8 +338,8 @@ class BaseAdditiveOrMultiplicativeEffect(BaseEffect):
 
         if effect_mode not in ["additive", "multiplicative"]:
             raise ValueError(
-                f"Invalid effect mode: {effect_mode}. "
-                + "Effect mode must be 'additive' or 'multiplicative'."
+                "Effect mode must be 'additive' or 'multiplicative'."
+                + f"Invalid effect mode: {effect_mode}. "
             )
 
         super().__init__()
