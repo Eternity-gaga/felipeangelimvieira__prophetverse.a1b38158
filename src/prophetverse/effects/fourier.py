@@ -118,9 +118,7 @@ class LinearFourierSeasonality(BaseEffect):
         X = self.fourier_features_.transform(X)
 
         if self.expand_column_per_level_ is not None:
-            X = self.expand_column_per_level_.transform(X)
-
-        array = self.linear_effect_.transform(X, fh)
+            pass
 
         return array
 
