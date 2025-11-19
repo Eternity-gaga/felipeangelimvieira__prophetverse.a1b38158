@@ -76,38 +76,208 @@ class BaseBayesianForecaster(BaseForecaster):
         "enforce_index_type": [pd.Period, pd.DatetimeIndex],
     }
 
-    def __init__(
-        self,
-        rng_key: jax.typing.ArrayLike = None,
-        inference_method: str = "map",
-        mcmc_samples: int = 2000,
-        mcmc_warmup: int = 200,
-        mcmc_chains: int = 4,
-        optimizer_steps: int = 100_000,
-        optimizer_name: str = "Adam",
-        optimizer_kwargs: Optional[dict] = None,
-        scale=None,
-        inference_engine: Optional[BaseInferenceEngine] = None,
-        *args,
-        **kwargs,
-    ):
+    def _inv_scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
+        """
+        Inverse scales the input DataFrame y.
 
-        self.rng_key = rng_key
-        self.mcmc_samples = mcmc_samples
-        self.mcmc_warmup = mcmc_warmup
-        self.mcmc_chains = mcmc_chains
-        self.inference_method = inference_method
-        self.optimizer_steps = optimizer_steps
-        self.optimizer_name = optimizer_name
-        self.optimizer_kwargs = optimizer_kwargs
-        self.scale = scale
-        self.inference_engine = inference_engine
-        super().__init__()
+        Parameters
+        ----------
+        y : pd.DataFrame
+            The input DataFrame to be inverse scaled.
 
-        if self.inference_engine is not None:
-            self._inference_engine = self.inference_engine
-        else:
-            self._inference_engine = self._get_inference_engine()
+        Returns
+        -------
+        pd.DataFrame
+            The inverse scaled DataFrame.
+
+        Notes
+        -----
+        This method takes a DataFrame `y` as input and performs inverse scaling on it.
+        If scaling is skipped, the original DataFrame is returned.
+        If the scaling factor is a float, each value in the DataFrame is multiplied by
+        the scaling factor.
+        If the scaling factor is a DataFrame, the scaling factor for each observation
+        is determined based on the index of the input DataFrame `y`.
+        The input DataFrame `y` is then multiplied by the corresponding scaling factor
+        for each observation.
+        This method assumes that the scaling factor has already been computed and stored
+        in the `_scale` attribute of the class.
+        """
+        if self._likelihood_is_discrete:
+            return y
+
+        if isinstance(self._scale, float):
+            return y * self._scale
+        scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
+        return y * scale_for_each_obs
+
+    def _scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
+        """
+        Scales the input DataFrame y (divide it by the scaling factor).
+
+        Parameters
+        ----------
+        y : pd.DataFrame
+            The input DataFrame to be inverse scaled.
+
+        Returns
+        -------
+        pd.DataFrame
+            The inverse scaled DataFrame.
+
+        Notes
+        -----
+        This method takes a DataFrame `y` as input and performs scaling on it.
+        If scaling is skipped, the original DataFrame is returned.
+        If the scaling factor is a float, each value in the DataFrame is divided by the
+        scaling factor.
+        If the scaling factor is a DataFrame, the scaling factor for each observation is
+        determined based on the index of the input DataFrame `y`.
+        The input DataFrame `y` is then divided by the corresponding scaling factor for
+        each observation.
+        This method assumes that the scaling factor has already been computed and stored
+        in the `_scale` attribute of the class.
+        """
+        if self._likelihood_is_discrete:
+            return y
+
+        if isinstance(self._scale, float):
+            return y / self._scale
+
+        scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
+        return y / scale_for_each_obs
+
+    def predict_samples(self, fh: ForecastingHorizon, X: Optional[pd.DataFrame] = None):
+        """
+        Generate samples from the posterior predictive distribution.
+
+        Parameters
+        ----------
+        X : pd.DataFrame, optional
+            Exogenous variables.
+        fh : ForecastingHorizon
+            Forecasting horizon.
+
+        Returns
+        -------
+        pd.DataFrame
+            Samples from the posterior predictive distribution.
+        """
+        if self._is_vectorized:
+            return self._vectorize_predict_method("predict_samples", X=X, fh=fh)
+
+        fh_as_index = self.fh_to_index(fh)
+
+        predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
+
+        observation_site = predictive_samples_["obs"]
+        n_samples = predictive_samples_["obs"].shape[0]
+        preds = pd.DataFrame(
+            data=observation_site.T.reshape((-1, n_samples)),
+            columns=list(range(n_samples)),
+            index=self.periodindex_to_multiindex(fh_as_index),
+        ).sort_index()
+
+        return self._inv_scale_y(preds)
+
+    @property
+    def _likelihood_is_discrete(self):
+        """Property that indicates whether the forecaster uses a discrete likelihood.
+
+        As a consequence, the target variable must be integer-valued and will not be
+        scaled before _get_fit_data is called.
+
+        Returns
+        -------
+        bool
+            True if the forecaster uses a discrete likelihood, False otherwise.
+        """
+        return False
+
+    def _predict(self, fh, X):
+        """
+        Generate point forecasts for the given forecasting horizon.
+
+        Parameters
+        ----------
+        fh : ForecastingHorizon
+            Forecasting horizon.
+        X : pd.DataFrame
+            Exogenous variables.
+
+        Returns
+        -------
+        pd.DataFrame
+            Point forecasts for the forecasting horizon.
+        """
+        predictive_samples = self.predict_components(fh=fh, X=X)
+        mean = predictive_samples["mean"]
+        y_pred = mean.to_frame(self._y.columns[0])
+
+        return self._postprocess_output(y_pred)
+
+    @property
+    def var_names(self):
+        """
+        Return variable names.
+
+        Returns
+        -------
+        List[str]
+            List of variable names.
+        """
+        return list(self.distributions_.keys())
+
+    # pragma: no cover
+    def model(self, *args, **kwargs):
+        """
+        Numpyro model.
+
+        This method must be implemented by the subclass, or overriden as
+        a class attribute.
+
+        Parameters
+        ----------
+        *args : tuple
+            Positional arguments.
+        **kwargs : dict
+            Keyword arguments.
+
+        Returns
+        -------
+        Any
+            Model output.
+
+        Raises
+        ------
+        NotImplementedError
+            If the method is not implemented by the subclass.
+        """
+        raise NotImplementedError("Must be implemented by subclass")
+
+    def predict_all_sites_samples(self, fh, X=None):
+        """
+        Predicts samples for all sites.
+
+        Parameters
+        ----------
+        fh : int or array-like
+            The forecast horizon or an array-like object representing the forecast
+            horizons.
+        X : array-like, optional
+            The input features for prediction. Defaults to None.
+
+        Returns
+        -------
+        pandas.DataFrame
+            A DataFrame containing the predicted samples for all sites.
+        """
+        deprecation_warning(
+            "predict_all_sites_samples",
+            "0.5.0",
+            "Use the `predict_component_samples` method instead.",
+        )
+        return self.predict_component_samples(fh=fh, X=X)
 
     def _get_inference_engine(self):
         """Temporarily return the inference engine.
@@ -142,206 +312,45 @@ class BaseBayesianForecaster(BaseForecaster):
         else:
             raise ValueError(f"Unknown method {self.inference_method}")
 
+    def _get_predictive_samples_dict(
+        self, fh: ForecastingHorizon, X: Optional[pd.DataFrame] = None
+    ) -> dict[str, jnp.ndarray]:
+        """
+        Return a dictionary of predictive samples for each time series.
+
+        Parameters
+        ----------
+        fh : ForecastingHorizon or int
+            The forecasting horizon specifying the time points to forecast.
+        X : array-like, optional (default=None)
+            The input features for the time series forecasting model.
+
+        Returns
+        -------
+        predictive_samples_dict : dict[str, jnp.ndarray]
+            A dictionary containing predictive samples for each time series in the input
+            data. The keys are the names of the time series, and the values are NumPy
+            arrays representing the predictive samples.
+        """
+        if not isinstance(fh, ForecastingHorizon):
+            fh = self._check_fh(fh)
+
+        predict_data = self._get_predict_data(X=X, fh=fh)
+
+        predictive_samples_ = self.inference_engine_.predict(**predict_data)
+        return predictive_samples_
+
     @property
-    def _likelihood_is_discrete(self):
-        """Property that indicates whether the forecaster uses a discrete likelihood.
-
-        As a consequence, the target variable must be integer-valued and will not be
-        scaled before _get_fit_data is called.
+    def site_names(self) -> list[Any]:
+        """
+        Return site names.
 
         Returns
         -------
-        bool
-            True if the forecaster uses a discrete likelihood, False otherwise.
+        List[Any]
+            List of site names.
         """
-        return False
-
-    def _optimizer(self) -> numpyro.optim._NumPyroOptim:
-        """Return the optimizer.
-
-        Returns
-        -------
-        _NumPyroOptim
-            An instance of the optimizer.
-        """
-        optimizer_kwargs = self.optimizer_kwargs
-        optimizer_name = self.optimizer_name
-        rng_key = self.rng_key
-
-        if rng_key is None:
-            rng_key = jax.random.PRNGKey(24)
-
-        if optimizer_kwargs is None:
-            optimizer_kwargs = {"step_size": 1e-4}
-        if optimizer_name is None:
-            optimizer_name = "Adam"
-
-        if optimizer_name.startswith("optax"):
-
-            return CosineScheduleAdamOptimizer(**optimizer_kwargs)
-
-        return _LegacyNumpyroOptimizer(
-            optimizer_name=optimizer_name, optimizer_kwargs=optimizer_kwargs
-        )
-
-    # pragma: no cover
-    def _get_fit_data(
-        self, y: pd.DataFrame, X: pd.DataFrame, fh: ForecastingHorizon
-    ) -> Dict[str, Any]:
-        """
-        Get the data required for the Numpyro model.
-
-        Parameters
-        ----------
-        y : pd.DataFrame
-            Target variable.
-        X : pd.DataFrame
-            Exogenous variables.
-        fh : ForecastingHorizon
-            Forecasting horizon.
-
-        Returns
-        -------
-        Dict[str, Any]
-            Data required for the Numpyro model.
-
-        Raises
-        ------
-        NotImplementedError
-            If the method is not implemented by the subclass.
-        """
-        raise NotImplementedError("Must be implemented by subclass")
-
-    # pragma: no cover
-    def _get_predict_data(self, X: pd.DataFrame, fh: ForecastingHorizon):
-        """Generate samples from the posterior predictive distribution.
-
-        Parameters
-        ----------
-        X : pd.DataFrame
-            Exogenous variables.
-        fh : ForecastingHorizon
-            Forecasting horizon.
-
-        Returns
-        -------
-        pd.DataFrame
-            Samples from the posterior predictive distribution.
-        """
-        raise NotImplementedError("Must be implemented by subclass")
-
-    # pragma: no cover
-    def model(self, *args, **kwargs):
-        """
-        Numpyro model.
-
-        This method must be implemented by the subclass, or overriden as
-        a class attribute.
-
-        Parameters
-        ----------
-        *args : tuple
-            Positional arguments.
-        **kwargs : dict
-            Keyword arguments.
-
-        Returns
-        -------
-        Any
-            Model output.
-
-        Raises
-        ------
-        NotImplementedError
-            If the method is not implemented by the subclass.
-        """
-        raise NotImplementedError("Must be implemented by subclass")
-
-    def _fit(self, y, X, fh):
-        """
-        Fit the Bayesian forecaster to the training data.
-
-        Parameters
-        ----------
-        y : pd.DataFrame
-            Target variable.
-        X : pd.DataFrame
-            Exogenous variables.
-        fh : ForecastingHorizon
-            Forecasting horizon.
-
-        Returns
-        -------
-        self : object
-            The fitted Bayesian forecaster.
-        """
-        self._set_y_scales(y)
-        y = self._scale_y(y)
-
-        self.internal_y_indexes_ = y.index
-        data = self._get_fit_data(y, X, fh)
-
-        self.distributions_ = data.get("distributions", {})
-
-        rng_key = self.rng_key
-        if rng_key is None:
-            rng_key = jax.random.PRNGKey(24)
-
-        self.inference_engine_ = self._inference_engine.clone()
-        self.inference_engine_.infer(self.model, **data)
-        self.posterior_samples_ = self.inference_engine_.posterior_samples_
-
-        return self
-
-    def _predict(self, fh, X):
-        """
-        Generate point forecasts for the given forecasting horizon.
-
-        Parameters
-        ----------
-        fh : ForecastingHorizon
-            Forecasting horizon.
-        X : pd.DataFrame
-            Exogenous variables.
-
-        Returns
-        -------
-        pd.DataFrame
-            Point forecasts for the forecasting horizon.
-        """
-        predictive_samples = self.predict_components(fh=fh, X=X)
-        mean = predictive_samples["mean"]
-        y_pred = mean.to_frame(self._y.columns[0])
-
-        return self._postprocess_output(y_pred)
-
-    def predict_all_sites(self, fh: ForecastingHorizon, X: pd.DataFrame = None):
-        """
-        Predicts the values for all sites.
-
-        Given a forecast horizon and optional input features, returns a DataFrame
-        the mean of the predicted values for all sites.
-
-        Parameters
-        ----------
-        fh : ForecastingHorizon
-            The forecast horizon, specifying the number of time steps to predict into
-            the future.
-        X : array-like, optional
-            The input features used for prediction. Defaults to None.
-
-        Returns
-        -------
-        pandas.DataFrame
-            A DataFrame containing the predicted values for all sites, with the site
-            names as columns and the forecast horizon as the index.
-        """
-        deprecation_warning(
-            "predict_all_sites",
-            "0.5.0",
-            "Use the `predict_components` method instead.",
-        )
-        return self.predict_components(fh=fh, X=X)
+        return list(self.posterior_samples_.keys())
 
     def predict_components(self, fh: ForecastingHorizon, X: pd.DataFrame = None):
         """
@@ -380,6 +389,43 @@ class BaseBayesianForecaster(BaseForecaster):
 
         return self._inv_scale_y(out)
 
+    def _predict_quantiles(
+        self,
+        fh: ForecastingHorizon,
+        X: Optional[pd.DataFrame],
+        alpha: Union[float, List[float]],
+    ):
+        """
+        Generate quantile forecasts for the given forecasting horizon.
+
+        Parameters
+        ----------
+        fh: ForecastingHorizon
+            The Forecasting horizon.
+        X: pd.DataFrame
+            Exogenous variables dataframe
+        alpha: float or List[float])
+            Quantile(s) to compute.
+
+        Returns
+        -------
+        pd.DataFrame
+            Quantile forecasts for the forecasting horizon.
+        """
+        if isinstance(alpha, float):
+            alpha = [alpha]
+
+        forecast_samples_ = self.predict_samples(X=X, fh=fh)
+
+        var_names = self._get_varnames()
+
+        int_idx = pd.MultiIndex.from_product([var_names, alpha])
+
+        quantiles = forecast_samples_.quantile(alpha, axis=1).T
+        quantiles.columns = int_idx
+
+        return quantiles
+
     def _postprocess_output(self, y: pd.DataFrame) -> pd.DataFrame:
         """Postprocess outputs. Default to do nothing.
 
@@ -399,57 +445,176 @@ class BaseBayesianForecaster(BaseForecaster):
         """
         return y
 
-    def _get_predictive_samples_dict(
-        self, fh: ForecastingHorizon, X: Optional[pd.DataFrame] = None
-    ) -> dict[str, jnp.ndarray]:
+    def _fit(self, y, X, fh):
         """
-        Return a dictionary of predictive samples for each time series.
+        Fit the Bayesian forecaster to the training data.
 
         Parameters
         ----------
-        fh : ForecastingHorizon or int
-            The forecasting horizon specifying the time points to forecast.
-        X : array-like, optional (default=None)
-            The input features for the time series forecasting model.
+        y : pd.DataFrame
+            Target variable.
+        X : pd.DataFrame
+            Exogenous variables.
+        fh : ForecastingHorizon
+            Forecasting horizon.
 
         Returns
         -------
-        predictive_samples_dict : dict[str, jnp.ndarray]
-            A dictionary containing predictive samples for each time series in the input
-            data. The keys are the names of the time series, and the values are NumPy
-            arrays representing the predictive samples.
+        self : object
+            The fitted Bayesian forecaster.
         """
-        if not isinstance(fh, ForecastingHorizon):
-            fh = self._check_fh(fh)
+        self._set_y_scales(y)
+        y = self._scale_y(y)
 
-        predict_data = self._get_predict_data(X=X, fh=fh)
+        self.internal_y_indexes_ = y.index
+        data = self._get_fit_data(y, X, fh)
 
-        predictive_samples_ = self.inference_engine_.predict(**predict_data)
-        return predictive_samples_
+        self.distributions_ = data.get("distributions", {})
 
-    def predict_all_sites_samples(self, fh, X=None):
-        """
-        Predicts samples for all sites.
+        rng_key = self.rng_key
+        if rng_key is None:
+            rng_key = jax.random.PRNGKey(24)
+
+        self.inference_engine_ = self._inference_engine.clone()
+        self.inference_engine_.infer(self.model, **data)
+        self.posterior_samples_ = self.inference_engine_.posterior_samples_
+
+        return self
+
+    # pragma: no cover
+    def _get_predict_data(self, X: pd.DataFrame, fh: ForecastingHorizon):
+        """Generate samples from the posterior predictive distribution.
 
         Parameters
         ----------
-        fh : int or array-like
-            The forecast horizon or an array-like object representing the forecast
-            horizons.
-        X : array-like, optional
-            The input features for prediction. Defaults to None.
+        X : pd.DataFrame
+            Exogenous variables.
+        fh : ForecastingHorizon
+            Forecasting horizon.
 
         Returns
         -------
-        pandas.DataFrame
-            A DataFrame containing the predicted samples for all sites.
+        pd.DataFrame
+            Samples from the posterior predictive distribution.
         """
-        deprecation_warning(
-            "predict_all_sites_samples",
-            "0.5.0",
-            "Use the `predict_component_samples` method instead.",
+        raise NotImplementedError("Must be implemented by subclass")
+
+    def _set_y_scales(self, y: pd.DataFrame):
+        """
+        Set the scaling factor for the target variable.
+
+        * If `scale` attribute is set, it will be used as the scaling factor.
+        * If the target variable has only one level, the scaling factor will be set
+            as the maximum absolute value of the target variable.
+        * If the target variable has multiple levels, the scaling factor will be
+            set as the maximum absolute value of each level, grouped by the remaining
+            levels.
+
+
+        Parameters
+        ----------
+            y (pd.Series or pd.DataFrame): The target variable.
+
+        Returns
+        -------
+            None
+        """
+        if self.scale is not None:
+            self._scale = self.scale
+        elif y.index.nlevels == 1:
+            self._scale = float(y.abs().max().values[0])
+        else:
+            self._scale = y.groupby(level=list(range(y.index.nlevels - 1))).agg(
+                lambda x: np.abs(x).max()
+            )
+
+        if isinstance(self._scale, (float, int)):
+            if self._scale == 0:
+                self._scale = 1
+        elif isinstance(self._scale, (pd.Series, pd.DataFrame)):
+            # Map any values that are 0 to 1
+            self._scale = self._scale.replace(0, 1)
+
+    def _filter_series_tuples(self, levels: List[Tuple]) -> List[Tuple]:
+        """Filter series levels.
+
+        This method can be overriden by subclasses to filter the series levels.
+        See the multivariate model for an example.
+
+        Parameters
+        ----------
+        levels : List[Tuple]
+            The multiindex levels of the dataframe (excluding the last level, which is
+            the time index).
+
+        Returns
+        -------
+        List[Tuple]
+            The multiindex levels of the dataframe after filtering.
+
+        """
+        return levels
+
+    def _optimizer(self) -> numpyro.optim._NumPyroOptim:
+        """Return the optimizer.
+
+        Returns
+        -------
+        _NumPyroOptim
+            An instance of the optimizer.
+        """
+        optimizer_kwargs = self.optimizer_kwargs
+        optimizer_name = self.optimizer_name
+        rng_key = self.rng_key
+
+        if rng_key is None:
+            rng_key = jax.random.PRNGKey(24)
+
+        if optimizer_kwargs is None:
+            optimizer_kwargs = {"step_size": 1e-4}
+        if optimizer_name is None:
+            optimizer_name = "Adam"
+
+        if optimizer_name.startswith("optax"):
+
+            return CosineScheduleAdamOptimizer(**optimizer_kwargs)
+
+        return _LegacyNumpyroOptimizer(
+            optimizer_name=optimizer_name, optimizer_kwargs=optimizer_kwargs
         )
-        return self.predict_component_samples(fh=fh, X=X)
+
+    def periodindex_to_multiindex(self, periodindex: pd.PeriodIndex) -> pd.MultiIndex:
+        """
+        Convert a PeriodIndex to a MultiIndex.
+
+        Parameters
+        ----------
+        periodindex: pd.PeriodIndex
+            PeriodIndex to convert.
+
+        Returns
+        -------
+        pd.MultiIndex
+            Converted MultiIndex.
+        """
+        if self._y.index.nlevels == 1:
+            return periodindex
+
+        series_id_tuples = self.internal_y_indexes_.droplevel(-1).unique().tolist()
+
+        # Check if base_levels 0 is a iterable:
+        if not isinstance(series_id_tuples[0], tuple):
+            series_id_tuples = [(x,) for x in series_id_tuples]
+
+        series_id_tuples = self._filter_series_tuples(series_id_tuples)
+
+        return pd.Index(
+            map(
+                lambda x: (*x[0], x[1]),
+                itertools.product(series_id_tuples, periodindex),
+            ),
+            name=self.internal_y_indexes_.names,
+        )
 
     def predict_component_samples(self, fh, X=None):
         """
@@ -506,314 +671,66 @@ class BaseBayesianForecaster(BaseForecaster):
 
         return df
 
-    def predict_samples(self, fh: ForecastingHorizon, X: Optional[pd.DataFrame] = None):
-        """
-        Generate samples from the posterior predictive distribution.
-
-        Parameters
-        ----------
-        X : pd.DataFrame, optional
-            Exogenous variables.
-        fh : ForecastingHorizon
-            Forecasting horizon.
-
-        Returns
-        -------
-        pd.DataFrame
-            Samples from the posterior predictive distribution.
-        """
-        if self._is_vectorized:
-            return self._vectorize_predict_method("predict_samples", X=X, fh=fh)
-
-        fh_as_index = self.fh_to_index(fh)
-
-        predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
-
-        observation_site = predictive_samples_["obs"]
-        n_samples = predictive_samples_["obs"].shape[0]
-        preds = pd.DataFrame(
-            data=observation_site.T.reshape((-1, n_samples)),
-            columns=list(range(n_samples)),
-            index=self.periodindex_to_multiindex(fh_as_index),
-        ).sort_index()
-
-        return self._inv_scale_y(preds)
-
-    def _set_y_scales(self, y: pd.DataFrame):
-        """
-        Set the scaling factor for the target variable.
-
-        * If `scale` attribute is set, it will be used as the scaling factor.
-        * If the target variable has only one level, the scaling factor will be set
-            as the maximum absolute value of the target variable.
-        * If the target variable has multiple levels, the scaling factor will be
-            set as the maximum absolute value of each level, grouped by the remaining
-            levels.
-
-
-        Parameters
-        ----------
-            y (pd.Series or pd.DataFrame): The target variable.
-
-        Returns
-        -------
-            None
-        """
-        if self.scale is not None:
-            self._scale = self.scale
-        elif y.index.nlevels == 1:
-            self._scale = float(y.abs().max().values[0])
-        else:
-            self._scale = y.groupby(level=list(range(y.index.nlevels - 1))).agg(
-                lambda x: np.abs(x).max()
-            )
-
-        if isinstance(self._scale, (float, int)):
-            if self._scale == 0:
-                self._scale = 1
-        elif isinstance(self._scale, (pd.Series, pd.DataFrame)):
-            # Map any values that are 0 to 1
-            self._scale = self._scale.replace(0, 1)
-
-    def _scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
-        """
-        Scales the input DataFrame y (divide it by the scaling factor).
-
-        Parameters
-        ----------
-        y : pd.DataFrame
-            The input DataFrame to be inverse scaled.
-
-        Returns
-        -------
-        pd.DataFrame
-            The inverse scaled DataFrame.
-
-        Notes
-        -----
-        This method takes a DataFrame `y` as input and performs scaling on it.
-        If scaling is skipped, the original DataFrame is returned.
-        If the scaling factor is a float, each value in the DataFrame is divided by the
-        scaling factor.
-        If the scaling factor is a DataFrame, the scaling factor for each observation is
-        determined based on the index of the input DataFrame `y`.
-        The input DataFrame `y` is then divided by the corresponding scaling factor for
-        each observation.
-        This method assumes that the scaling factor has already been computed and stored
-        in the `_scale` attribute of the class.
-        """
-        if self._likelihood_is_discrete:
-            return y
-
-        if isinstance(self._scale, float):
-            return y / self._scale
-
-        scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
-        return y / scale_for_each_obs
-
-    def _inv_scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
-        """
-        Inverse scales the input DataFrame y.
-
-        Parameters
-        ----------
-        y : pd.DataFrame
-            The input DataFrame to be inverse scaled.
-
-        Returns
-        -------
-        pd.DataFrame
-            The inverse scaled DataFrame.
-
-        Notes
-        -----
-        This method takes a DataFrame `y` as input and performs inverse scaling on it.
-        If scaling is skipped, the original DataFrame is returned.
-        If the scaling factor is a float, each value in the DataFrame is multiplied by
-        the scaling factor.
-        If the scaling factor is a DataFrame, the scaling factor for each observation
-        is determined based on the index of the input DataFrame `y`.
-        The input DataFrame `y` is then multiplied by the corresponding scaling factor
-        for each observation.
-        This method assumes that the scaling factor has already been computed and stored
-        in the `_scale` attribute of the class.
-        """
-        if self._likelihood_is_discrete:
-            return y
-
-        if isinstance(self._scale, float):
-            return y * self._scale
-        scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
-        return y * scale_for_each_obs
-
-    def _predict_quantiles(
+    def __init__(
         self,
-        fh: ForecastingHorizon,
-        X: Optional[pd.DataFrame],
-        alpha: Union[float, List[float]],
+        rng_key: jax.typing.ArrayLike = None,
+        inference_method: str = "map",
+        mcmc_samples: int = 2000,
+        mcmc_warmup: int = 200,
+        mcmc_chains: int = 4,
+        optimizer_steps: int = 100_000,
+        optimizer_name: str = "Adam",
+        optimizer_kwargs: Optional[dict] = None,
+        scale=None,
+        inference_engine: Optional[BaseInferenceEngine] = None,
+        *args,
+        **kwargs,
     ):
+
+        self.rng_key = rng_key
+        self.mcmc_samples = mcmc_samples
+        self.mcmc_warmup = mcmc_warmup
+        self.mcmc_chains = mcmc_chains
+        self.inference_method = inference_method
+        self.optimizer_steps = optimizer_steps
+        self.optimizer_name = optimizer_name
+        self.optimizer_kwargs = optimizer_kwargs
+        self.scale = scale
+        self.inference_engine = inference_engine
+        super().__init__()
+
+        if self.inference_engine is not None:
+            self._inference_engine = self.inference_engine
+        else:
+            self._inference_engine = self._get_inference_engine()
+
+    def predict_all_sites(self, fh: ForecastingHorizon, X: pd.DataFrame = None):
         """
-        Generate quantile forecasts for the given forecasting horizon.
+        Predicts the values for all sites.
 
-        Parameters
-        ----------
-        fh: ForecastingHorizon
-            The Forecasting horizon.
-        X: pd.DataFrame
-            Exogenous variables dataframe
-        alpha: float or List[float])
-            Quantile(s) to compute.
-
-        Returns
-        -------
-        pd.DataFrame
-            Quantile forecasts for the forecasting horizon.
-        """
-        if isinstance(alpha, float):
-            alpha = [alpha]
-
-        forecast_samples_ = self.predict_samples(X=X, fh=fh)
-
-        var_names = self._get_varnames()
-
-        int_idx = pd.MultiIndex.from_product([var_names, alpha])
-
-        quantiles = forecast_samples_.quantile(alpha, axis=1).T
-        quantiles.columns = int_idx
-
-        return quantiles
-
-    def periodindex_to_multiindex(self, periodindex: pd.PeriodIndex) -> pd.MultiIndex:
-        """
-        Convert a PeriodIndex to a MultiIndex.
-
-        Parameters
-        ----------
-        periodindex: pd.PeriodIndex
-            PeriodIndex to convert.
-
-        Returns
-        -------
-        pd.MultiIndex
-            Converted MultiIndex.
-        """
-        if self._y.index.nlevels == 1:
-            return periodindex
-
-        series_id_tuples = self.internal_y_indexes_.droplevel(-1).unique().tolist()
-
-        # Check if base_levels 0 is a iterable:
-        if not isinstance(series_id_tuples[0], tuple):
-            series_id_tuples = [(x,) for x in series_id_tuples]
-
-        series_id_tuples = self._filter_series_tuples(series_id_tuples)
-
-        return pd.Index(
-            map(
-                lambda x: (*x[0], x[1]),
-                itertools.product(series_id_tuples, periodindex),
-            ),
-            name=self.internal_y_indexes_.names,
-        )
-
-    def _filter_series_tuples(self, levels: List[Tuple]) -> List[Tuple]:
-        """Filter series levels.
-
-        This method can be overriden by subclasses to filter the series levels.
-        See the multivariate model for an example.
-
-        Parameters
-        ----------
-        levels : List[Tuple]
-            The multiindex levels of the dataframe (excluding the last level, which is
-            the time index).
-
-        Returns
-        -------
-        List[Tuple]
-            The multiindex levels of the dataframe after filtering.
-
-        """
-        return levels
-
-    def fh_to_index(self, fh: ForecastingHorizon, y: pd.DataFrame = None):
-        """
-        Convert a ForecastingHorizon to an index.
+        Given a forecast horizon and optional input features, returns a DataFrame
+        the mean of the predicted values for all sites.
 
         Parameters
         ----------
         fh : ForecastingHorizon
-            Forecasting horizon.
-        y : pd.DataFrame, optional
-            Target variable. Defaults to None.
+            The forecast horizon, specifying the number of time steps to predict into
+            the future.
+        X : array-like, optional
+            The input features used for prediction. Defaults to None.
 
         Returns
         -------
-        pd.Index
-            Index corresponding to the forecasting horizon.
+        pandas.DataFrame
+            A DataFrame containing the predicted values for all sites, with the site
+            names as columns and the forecast horizon as the index.
         """
-        if not isinstance(fh, ForecastingHorizon):
-            fh = self._check_fh(fh)
-
-        if y is None:
-            y = self._y
-        fh_dates = fh.to_absolute_index(cutoff=y.index.get_level_values(-1).max())
-        return fh_dates
-
-    @property
-    def var_names(self):
-        """
-        Return variable names.
-
-        Returns
-        -------
-        List[str]
-            List of variable names.
-        """
-        return list(self.distributions_.keys())
-
-    def plot_trace(self, *, figsize=(15, 25), compact=True, var_names=None, **kwargs):
-        """
-        Plot trace of the MCMC samples using Arviz.
-
-        Parameters
-        ----------
-        figsize : tuple, optional
-            Figure size. Default is (15, 25).
-        compact : bool, optional
-            Whether to use compact display. Default is True.
-        var_names : list, optional
-            List of variable names to plot. Default is None.
-
-        Returns
-        -------
-        Figure
-            Arviz plot trace figure.
-        """
-        import arviz as az
-
-        if var_names is None:
-            var_names = self.var_names
-
-        return az.plot_trace(
-            az.from_numpyro(self.inference_engine_.mcmc_),
-            var_names=var_names,
-            filter_vars="regex",
-            compact=compact,
-            figsize=figsize,
+        deprecation_warning(
+            "predict_all_sites",
+            "0.5.0",
+            "Use the `predict_components` method instead.",
         )
-
-    @property
-    def site_names(self) -> list[Any]:
-        """
-        Return site names.
-
-        Returns
-        -------
-        List[Any]
-            List of site names.
-        """
-        return list(self.posterior_samples_.keys())
+        return self.predict_components(fh=fh, X=X)
 
     def _vectorize_predict_method(
         self, methodname: str, X: pd.DataFrame, fh: ForecastingHorizon
@@ -868,6 +785,89 @@ class BaseBayesianForecaster(BaseForecaster):
             out.set_index(new_index, inplace=True)
             outs.append(out)
         return pd.concat(outs, axis=0)
+
+    # pragma: no cover
+    def _get_fit_data(
+        self, y: pd.DataFrame, X: pd.DataFrame, fh: ForecastingHorizon
+    ) -> Dict[str, Any]:
+        """
+        Get the data required for the Numpyro model.
+
+        Parameters
+        ----------
+        y : pd.DataFrame
+            Target variable.
+        X : pd.DataFrame
+            Exogenous variables.
+        fh : ForecastingHorizon
+            Forecasting horizon.
+
+        Returns
+        -------
+        Dict[str, Any]
+            Data required for the Numpyro model.
+
+        Raises
+        ------
+        NotImplementedError
+            If the method is not implemented by the subclass.
+        """
+        raise NotImplementedError("Must be implemented by subclass")
+
+    def plot_trace(self, *, figsize=(15, 25), compact=True, var_names=None, **kwargs):
+        """
+        Plot trace of the MCMC samples using Arviz.
+
+        Parameters
+        ----------
+        figsize : tuple, optional
+            Figure size. Default is (15, 25).
+        compact : bool, optional
+            Whether to use compact display. Default is True.
+        var_names : list, optional
+            List of variable names to plot. Default is None.
+
+        Returns
+        -------
+        Figure
+            Arviz plot trace figure.
+        """
+        import arviz as az
+
+        if var_names is None:
+            var_names = self.var_names
+
+        return az.plot_trace(
+            az.from_numpyro(self.inference_engine_.mcmc_),
+            var_names=var_names,
+            filter_vars="regex",
+            compact=compact,
+            figsize=figsize,
+        )
+
+    def fh_to_index(self, fh: ForecastingHorizon, y: pd.DataFrame = None):
+        """
+        Convert a ForecastingHorizon to an index.
+
+        Parameters
+        ----------
+        fh : ForecastingHorizon
+            Forecasting horizon.
+        y : pd.DataFrame, optional
+            Target variable. Defaults to None.
+
+        Returns
+        -------
+        pd.Index
+            Index corresponding to the forecasting horizon.
+        """
+        if not isinstance(fh, ForecastingHorizon):
+            fh = self._check_fh(fh)
+
+        if y is None:
+            y = self._y
+        fh_dates = fh.to_absolute_index(cutoff=y.index.get_level_values(-1).max())
+        return fh_dates
 
 
 class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
