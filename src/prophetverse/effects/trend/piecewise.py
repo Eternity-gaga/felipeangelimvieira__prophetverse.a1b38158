@@ -55,25 +55,18 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
 
     """
 
-    def __init__(
-        self,
-        changepoint_interval: int,
-        changepoint_range: int,
-        changepoint_prior_scale: dist.Distribution,
-        offset_prior_scale=0.1,
-        squeeze_if_single_series: bool = True,
-        remove_seasonality_before_suggesting_initial_vals: bool = True,
-        **kwargs,
-    ):
+    def __init__(self, changepoint_interval: int, changepoint_range: int,
+        changepoint_prior_scale: dist.Distribution, offset_prior_scale=0.1,
+        squeeze_if_single_series: bool=True,
+        remove_seasonality_before_suggesting_initial_vals: bool=True, **kwargs):
+        """TODO: Implement this function"""
         self.changepoint_interval = changepoint_interval
         self.changepoint_range = changepoint_range
         self.changepoint_prior_scale = changepoint_prior_scale
         self.offset_prior_scale = offset_prior_scale
         self.squeeze_if_single_series = squeeze_if_single_series
-        self.remove_seasonality_before_suggesting_initial_vals = (
-            remove_seasonality_before_suggesting_initial_vals
-        )
-        super().__init__()
+        self.remove_seasonality_before_suggesting_initial_vals = remove_seasonality_before_suggesting_initial_vals
+        super().__init__(**kwargs)
 
     def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1):
         """Initialize the effect.
@@ -157,9 +150,8 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         idx = self._fh_to_index(fh)
         return self.get_changepoint_matrix(idx)
 
-    def _predict(
-        self, data: jnp.ndarray, predicted_effects: Dict[str, jnp.ndarray]
-    ) -> jnp.ndarray:
+    def _predict(self, data: jnp.ndarray, predicted_effects: Dict[str, jnp.ndarray]
+        ) ->jnp.ndarray:
         """
         Compute the trend based on the given changepoint matrix.
 
@@ -176,30 +168,10 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         jnp.ndarray
             The computed trend.
         """
-        # alias for clarity
-        changepoint_matrix = data
-        offset = numpyro.sample(
-            "offset",
-            dist.Normal(self._offset_prior_loc, self._offset_prior_scale),
-        )
-
-        changepoint_coefficients = numpyro.sample(
-            "changepoint_coefficients",
-            dist.Laplace(self._changepoint_prior_loc, self._changepoint_prior_scale),
-        )
-
-        # If multivariate
-        if changepoint_matrix.ndim == 3:
-            changepoint_coefficients = changepoint_coefficients.reshape((1, -1, 1))
-            offset = offset.reshape((-1, 1, 1))
-
-        trend = (changepoint_matrix) @ changepoint_coefficients + offset
-
-        if trend.ndim == 1 or (
-            trend.ndim == 3 and self.n_series == 1 and self.squeeze_if_single_series
-        ):
-            trend = trend.reshape((-1, 1))
-
+        offset = numpyro.param("offset", self._offset_prior_loc, self._offset_prior_scale)
+        deltas = numpyro.param("deltas", self._changepoint_prior_loc, self._changepoint_prior_scale)
+    
+        trend = offset + (data * deltas).sum(axis=-1)
         return trend
 
     def get_changepoint_matrix(self, idx: pd.PeriodIndex) -> jnp.ndarray:
