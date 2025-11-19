@@ -611,7 +611,7 @@ class BaseBayesianForecaster(BaseForecaster):
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
         return y / scale_for_each_obs
 
-    def _inv_scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
+    def _inv_scale_y(self, y: pd.DataFrame) ->pd.DataFrame:
         """
         Inverse scales the input DataFrame y.
 
@@ -643,6 +643,7 @@ class BaseBayesianForecaster(BaseForecaster):
 
         if isinstance(self._scale, float):
             return y * self._scale
+
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
         return y * scale_for_each_obs
 
