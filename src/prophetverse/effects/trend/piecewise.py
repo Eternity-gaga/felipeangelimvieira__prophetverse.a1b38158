@@ -93,10 +93,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
             a dataframe. For univariate, it is a simple float.
         """
         super()._fit(X=X, y=y, scale=scale)
-
-        t_scaled = self._index_to_scaled_timearray(
-            y.index.get_level_values(-1).unique()
-        )
         self._setup_changepoints(t_scaled)
         self._setup_changepoint_prior_vectors(y)
         self._index_names = y.index.names
