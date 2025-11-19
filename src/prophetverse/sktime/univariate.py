@@ -329,13 +329,7 @@ class Prophetverse(BaseProphetForecaster):
             X = pd.DataFrame(index=fh_as_index)
 
         if self.feature_transformer is not None:
-            X = self.feature_transformer.transform(X)
-
-        trend_data = self.trend_model_.transform(X=X, fh=fh_as_index)
-
-        exogenous_data = (
-            self._transform_effects(X, fh_as_index) if self._has_exogenous else None
-        )
+            pass
 
         return dict(
             y=None,
