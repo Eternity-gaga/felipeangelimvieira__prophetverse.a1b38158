@@ -575,7 +575,7 @@ class BaseBayesianForecaster(BaseForecaster):
             # Map any values that are 0 to 1
             self._scale = self._scale.replace(0, 1)
 
-    def _scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
+    def _scale_y(self, y: pd.DataFrame) ->pd.DataFrame:
         """
         Scales the input DataFrame y (divide it by the scaling factor).
 
@@ -607,7 +607,6 @@ class BaseBayesianForecaster(BaseForecaster):
 
         if isinstance(self._scale, float):
             return y / self._scale
-
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
         return y / scale_for_each_obs
 
@@ -791,9 +790,6 @@ class BaseBayesianForecaster(BaseForecaster):
             Arviz plot trace figure.
         """
         import arviz as az
-
-        if var_names is None:
-            var_names = self.var_names
 
         return az.plot_trace(
             az.from_numpyro(self.inference_engine_.mcmc_),
