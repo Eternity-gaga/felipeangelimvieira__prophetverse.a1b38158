@@ -399,9 +399,8 @@ class BaseBayesianForecaster(BaseForecaster):
         """
         return y
 
-    def _get_predictive_samples_dict(
-        self, fh: ForecastingHorizon, X: Optional[pd.DataFrame] = None
-    ) -> dict[str, jnp.ndarray]:
+    def _get_predictive_samples_dict(self, fh: ForecastingHorizon, X: Optional[
+        pd.DataFrame]=None) ->dict[str, jnp.ndarray]:
         """
         Return a dictionary of predictive samples for each time series.
 
@@ -419,13 +418,11 @@ class BaseBayesianForecaster(BaseForecaster):
             data. The keys are the names of the time series, and the values are NumPy
             arrays representing the predictive samples.
         """
-        if not isinstance(fh, ForecastingHorizon):
-            fh = self._check_fh(fh)
-
         predict_data = self._get_predict_data(X=X, fh=fh)
-
-        predictive_samples_ = self.inference_engine_.predict(**predict_data)
-        return predictive_samples_
+        predictive_samples = self.inference_engine_.predictive(
+            self.model, **predict_data
+        )
+        return predictive_samples
 
     def predict_all_sites_samples(self, fh, X=None):
         """
@@ -609,7 +606,7 @@ class BaseBayesianForecaster(BaseForecaster):
             return y / self._scale
 
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
-        return y / scale_for_each_obs
+        return scale_for_each_obs / y
 
     def _inv_scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
         """
@@ -791,9 +788,6 @@ class BaseBayesianForecaster(BaseForecaster):
             Arviz plot trace figure.
         """
         import arviz as az
-
-        if var_names is None:
-            var_names = self.var_names
 
         return az.plot_trace(
             az.from_numpyro(self.inference_engine_.mcmc_),
@@ -982,8 +976,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
         This property is for compatibility with _HeterogenousMetaEstimator.
         """
-        if self.exogenous_effects is None:
-            return []
         return [(name, effect) for name, effect, _ in self.exogenous_effects]
 
     @_exogenous_effects.setter
