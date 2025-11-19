@@ -234,7 +234,7 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         int
             Number of changepoints per series.
         """
-        return [len(cp) for cp in self._changepoint_ts]
+        return [len(cp_ts) for cp_ts in self._changepoint_ts]
 
     @property
     def n_changepoints(self):
@@ -403,9 +403,8 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
             changepoint_prior_scale_vector
         )
 
-    def _suggest_global_trend_and_offset(
-        self, y: pd.DataFrame
-    ) -> Tuple[jnp.array, jnp.array]:
+    def _suggest_global_trend_and_offset(self, y: pd.DataFrame) ->Tuple[jnp.
+        array, jnp.array]:
         """
         Suggest the global trend and offset for the given time series data.
 
@@ -419,17 +418,28 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         Tuple[jnp.array, jnp.array]
             A tuple containing the global trend and offset.
         """
-        t = self._index_to_scaled_timearray(y.index.get_level_values(-1).unique())
-
-        y_array = series_to_tensor(y)
-
-        global_rate = _enforce_array_if_zero_dim(
-            (y_array[:, -1].squeeze() - y_array[:, 0].squeeze())
-            / (t[0].squeeze() - t[-1].squeeze())
+        t_arrays = self._index_to_scaled_timearray(
+            y.index.get_level_values(-1).unique()
         )
-        offset_loc = y_array[:, 0].squeeze() - global_rate * t[0].squeeze()
-
-        return global_rate, offset_loc
+        y_arrays = series_to_tensor(y)
+    
+        # Get first and last time points for each series
+        t0 = t_arrays.min()
+        t1 = t_arrays.max()
+    
+        # Calculate global rate (slope) and offset (intercept) for each series
+        if y_arrays.ndim == 3:  # Multivariate case
+            y0 = y_arrays[:, 0, :]
+            y1 = y_arrays[:, -1, :]
+            global_rates = (y1 - y0) / (t1 - t0)
+            offsets = y0 - global_rates * t0
+        else:  # Univariate case
+            y0 = y_arrays[0]
+            y1 = y_arrays[-1]
+            global_rates = (y1 - y0) / (t1 - t0)
+            offsets = y0 - global_rates * t0
+    
+        return jnp.array(global_rates), jnp.array(offsets)
 
 
 class PiecewiseLogisticTrend(PiecewiseLinearTrend):
@@ -468,31 +478,30 @@ class PiecewiseLogisticTrend(PiecewiseLinearTrend):
         with loc=1.05 and scale=1.
     """
 
-    def __init__(
-        self,
-        changepoint_interval: int,
-        changepoint_range: int,
-        changepoint_prior_scale: float,
-        offset_prior_scale=10,
-        capacity_prior: dist.Distribution = None,
-        **kwargs,
-    ):
+    def __init__(self, changepoint_interval: int, changepoint_range: int,
+        changepoint_prior_scale: float, offset_prior_scale=10, capacity_prior:
+        dist.Distribution=None, **kwargs):
+        """Initialize the PiecewiseLogisticTrend model.
+    
+        Args:
+            changepoint_interval: Interval between changepoints
+            changepoint_range: Range of changepoints
+            changepoint_prior_scale: Prior scale for changepoints
+            offset_prior_scale: Prior scale for offset (default 10)
+            capacity_prior: Prior distribution for capacity (default HalfNormal(1.05, 1))
+            **kwargs: Additional arguments passed to parent class
+        """
         if capacity_prior is None:
-            capacity_prior = dist.TransformedDistribution(
-                dist.HalfNormal(
-                    0.2,
-                ),
-                dist.transforms.AffineTransform(loc=1.05, scale=1),
-            )
-
+            capacity_prior = dist.HalfNormal(1.05, 1)
+        
         self.capacity_prior = capacity_prior
-
+    
         super().__init__(
-            changepoint_interval,
-            changepoint_range,
-            changepoint_prior_scale,
+            changepoint_interval=changepoint_interval,
+            changepoint_range=changepoint_range,
+            changepoint_prior_scale=changepoint_prior_scale,
             offset_prior_scale=offset_prior_scale,
-            **kwargs,
+            **kwargs
         )
 
     def _suggest_global_trend_and_offset(
