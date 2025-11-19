@@ -1020,34 +1020,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
             self.exogenous_effects or []
         )
 
-        for effect_name, effect, regex in exogenous_effects:
-
-            if X is not None:
-                columns = self._match_columns(X.columns, regex)
-                X_columns = X[columns]
-            else:
-                X_columns = None
-
-            effect = effect.clone()
-
-            effect.fit(  # type: ignore[attr-defined]
-                X=X_columns, y=y, scale=self._scale
-            )
-
-            if columns_with_effects.intersection(columns):
-                msg = "Columns {} are already set".format(
-                    columns_with_effects.intersection(columns)
-                )
-
-                warnings.warn(msg, UserWarning, stacklevel=2)
-
-            if not len(columns):
-                msg = f"No columns match the regex {regex}"
-                warnings.warn(msg, UserWarning, stacklevel=2)
-
-            columns_with_effects = columns_with_effects.union(columns)
-            fitted_effects_list_.append((effect_name, effect, columns))
-
         if X is not None:
 
             features_without_effects: List[str] = X.columns.difference(
