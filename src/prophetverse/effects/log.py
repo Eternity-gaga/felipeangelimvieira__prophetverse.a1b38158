@@ -28,15 +28,19 @@ class LogEffect(BaseAdditiveOrMultiplicativeEffect):
         Either "additive" or "multiplicative", by default "multiplicative"
     """
 
-    def __init__(
-        self,
-        effect_mode: EFFECT_APPLICATION_TYPE = "multiplicative",
-        scale_prior: Optional[Distribution] = None,
-        rate_prior: Optional[Distribution] = None,
-    ):
-        self.scale_prior = scale_prior or dist.Gamma(1, 1)
-        self.rate_prior = rate_prior or dist.Gamma(1, 1)
-        super().__init__(effect_mode=effect_mode)
+    def __init__(self, effect_mode: EFFECT_APPLICATION_TYPE='multiplicative',
+        scale_prior: Optional[Distribution]=None, rate_prior: Optional[
+        Distribution]=None):
+        """TODO: Implement this function"""
+        super().__init__(effect_mode)
+    
+        if scale_prior is None:
+            scale_prior = dist.Gamma(1, 1)
+        if rate_prior is None:
+            rate_prior = dist.Gamma(1, 1)
+        
+        self.scale_prior = scale_prior
+        self.rate_prior = rate_prior
 
     def _predict(  # type: ignore[override]
         self,
