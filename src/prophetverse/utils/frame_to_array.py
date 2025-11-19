@@ -57,9 +57,7 @@ def series_to_tensor(y: pd.DataFrame) -> jnp.ndarray:
     jnp.ndarray
         The JAX tensor representing all series.
     """
-    names = []
     array = []
-    series_len = None
 
     if y.index.nlevels == 1:
         return jnp.array(y.values).reshape((1, -1, len(y.columns)))
