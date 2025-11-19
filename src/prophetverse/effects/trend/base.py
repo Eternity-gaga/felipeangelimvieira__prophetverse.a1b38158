@@ -20,10 +20,9 @@ class TrendEffectMixin:
     n_series: int
         The number of series in the time series data.
     """
+    _tags = {'skip_predict_if_no_match': False, 'supports_multivariate': True}
 
-    _tags = {"skip_predict_if_no_match": False, "supports_multivariate": True}
-
-    def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1) -> None:
+    def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float=1) ->None:
         """Initialize the effect.
 
         Set the time scale, starting time, and number of series attributes.
@@ -36,16 +35,9 @@ class TrendEffectMixin:
         X : pd.DataFrame
             The DataFrame to initialize the effect.
         """
-        # Set time scale
-        t_days = convert_index_to_days_since_epoch(
-            y.index.get_level_values(-1).unique()
-        )
-        self.t_scale = (t_days[1:] - t_days[:-1]).mean()
-        self.t_start = t_days.min() / self.t_scale
-        if y.index.nlevels > 1:
-            self.n_series = y.index.droplevel(-1).nunique()
-        else:
-            self.n_series = 1
+        self.t_scale = scale
+        self.t_start = convert_index_to_days_since_epoch(y.index[0])
+        self.n_series = y.shape[1]
 
     def _index_to_scaled_timearray(self, idx):
         """
@@ -61,8 +53,5 @@ class TrendEffectMixin:
         float
             The scaled time array value.
         """
-        if idx.nlevels > 1:
-            idx = idx.get_level_values(-1).unique()
-
-        t_days = convert_index_to_days_since_epoch(idx)
-        return (t_days) / self.t_scale - self.t_start
+        t = convert_index_to_days_since_epoch(idx)
+        return (t - self.t_start) / self.t_scale
