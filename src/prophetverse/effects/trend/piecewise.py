@@ -287,7 +287,7 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         )
         return changepoint_design_tensor * changepoint_mask_tensor
 
-    def _setup_changepoints(self, t_scaled) -> None:
+    def _setup_changepoints(self, t_scaled) ->None:
         """
         Set changepoint variables.
 
@@ -303,32 +303,12 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         -------
             None
         """
-        changepoint_intervals = _to_list_if_scalar(
-            self.changepoint_interval, self.n_series
+        changepoint_t = _get_changepoint_timeindexes(
+            t_scaled,
+            self.changepoint_interval,
+            self.changepoint_range
         )
-        changepoint_ranges = _to_list_if_scalar(self.changepoint_range, self.n_series)
-
-        changepoint_ts = []
-        for changepoint_interval, changepoint_range in zip(
-            changepoint_intervals, changepoint_ranges
-        ):
-            changepoint_ts.append(
-                _get_changepoint_timeindexes(
-                    t_scaled,
-                    changepoint_interval=changepoint_interval,
-                    changepoint_range=changepoint_range,
-                )
-            )
-
-            if len(changepoint_ts[-1]) == 0:
-                raise ValueError(
-                    "No changepoints were generated. Try increasing the changing"
-                    + f" the changepoint_range. There are {len(t_scaled)} timepoints "
-                    + f" in the series, changepoint_range is {changepoint_range} and "
-                    + f"changepoint_interval is {changepoint_interval}."
-                )
-
-        self._changepoint_ts = changepoint_ts
+        self._changepoint_ts = [changepoint_t]
 
     def _setup_changepoint_prior_vectors(self, y: pd.DataFrame) -> None:
         """
@@ -355,10 +335,8 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         )
         self._offset_prior_scale = self.offset_prior_scale
 
-    def _get_changepoint_prior_vectors(
-        self,
-        global_rates: jnp.array,
-    ) -> Tuple[jnp.array, jnp.array]:
+    def _get_changepoint_prior_vectors(self, global_rates: jnp.array) ->Tuple[
+        jnp.array, jnp.array]:
         """
         Return the prior vectors for the changepoint coefficients.
 
@@ -373,35 +351,11 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
             A tuple containing the changepoint prior location vector and the
             changepoint prior scale vector.
         """
-        n_series = len(self.n_changepoint_per_series)
-
-        def zeros_with_first_value(size, first_value):
-            x = jnp.zeros(size)
-            x.at[0].set(first_value)
-            return x
-
-        changepoint_prior_scale_vector = np.concatenate(
-            [
-                np.ones(n_changepoint) * cur_changepoint_prior_scale
-                for n_changepoint, cur_changepoint_prior_scale in zip(
-                    self.n_changepoint_per_series,
-                    _to_list_if_scalar(self.changepoint_prior_scale, n_series),
-                )
-            ]
-        )
-
-        changepoint_prior_loc_vector = np.concatenate(
-            [
-                zeros_with_first_value(n_changepoint, estimated_global_rate)
-                for n_changepoint, estimated_global_rate in zip(
-                    self.n_changepoint_per_series, global_rates
-                )
-            ]
-        )
-
-        return jnp.array(changepoint_prior_loc_vector), jnp.array(
-            changepoint_prior_scale_vector
-        )
+        n_changepoints = self.n_changepoints
+        changepoint_prior_loc = jnp.zeros(n_changepoints)
+        changepoint_prior_scale = jnp.ones(n_changepoints) * self.changepoint_prior_scale
+    
+        return changepoint_prior_loc, changepoint_prior_scale
 
     def _suggest_global_trend_and_offset(
         self, y: pd.DataFrame

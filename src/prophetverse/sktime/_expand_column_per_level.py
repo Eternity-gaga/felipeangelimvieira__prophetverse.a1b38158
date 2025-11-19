@@ -61,20 +61,13 @@ class ExpandColumnPerLevel(BaseTransformer):
             for pattern in regex_patterns
             if pattern.match(str(col))
         }
-
-        self.new_columns_ = {}
         # Ensure identifiers are tuples
         if X.index.nlevels == 1:
-            self.skip_transform_ = True
             self.series_identifiers_ = None
             self.new_columns_ = {col: col for col in self.matched_columns_}
             return self
 
         self.skip_transform_ = False
-        self.series_identifiers_ = [
-            idx if isinstance(idx, tuple) else (idx,)
-            for idx in X.index.droplevel(-1).unique()
-        ]
         for identifier in self.series_identifiers_:
             for col in self.matched_columns_:
                 self.new_columns_[self.get_col_name(col, identifier)] = col
@@ -132,6 +125,7 @@ class ExpandColumnPerLevel(BaseTransformer):
         ]
 
         def get_col_name(column, identifier):
+            """TODO: Implement this function"""
             return f"{column}_dup_{'-'.join(identifier)}"
 
         for match in matched_columns:
