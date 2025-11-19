@@ -195,11 +195,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
 
         trend = (changepoint_matrix) @ changepoint_coefficients + offset
 
-        if trend.ndim == 1 or (
-            trend.ndim == 3 and self.n_series == 1 and self.squeeze_if_single_series
-        ):
-            trend = trend.reshape((-1, 1))
-
         return trend
 
     def get_changepoint_matrix(self, idx: pd.PeriodIndex) -> jnp.ndarray:
@@ -322,10 +317,10 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
 
             if len(changepoint_ts[-1]) == 0:
                 raise ValueError(
-                    "No changepoints were generated. Try increasing the changing"
+                    f"changepoint_interval is {changepoint_interval}."
+                    + "No changepoints were generated. Try increasing the changing"
                     + f" the changepoint_range. There are {len(t_scaled)} timepoints "
                     + f" in the series, changepoint_range is {changepoint_range} and "
-                    + f"changepoint_interval is {changepoint_interval}."
                 )
 
         self._changepoint_ts = changepoint_ts

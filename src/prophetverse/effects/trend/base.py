@@ -61,8 +61,6 @@ class TrendEffectMixin:
         float
             The scaled time array value.
         """
-        if idx.nlevels > 1:
-            idx = idx.get_level_values(-1).unique()
 
         t_days = convert_index_to_days_since_epoch(idx)
         return (t_days) / self.t_scale - self.t_start
