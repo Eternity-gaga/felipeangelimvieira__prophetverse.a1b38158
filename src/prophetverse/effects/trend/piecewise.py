@@ -247,7 +247,7 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         """
         return sum(self.n_changepoint_per_series)
 
-    def _get_multivariate_changepoint_matrix(self, t_scaled) -> jnp.ndarray:
+    def _get_multivariate_changepoint_matrix(self, t_scaled) ->jnp.ndarray:
         """
         Get the changepoint matrix.
 
@@ -265,27 +265,33 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         jnp.ndarray
             The changepoint matrix.
         """
-        changepoint_ts = np.concatenate(self._changepoint_ts)
-        changepoint_design_tensor_list = []
-        changepoint_mask_tensor_list = []
-        for i, n_changepoints in enumerate(self.n_changepoint_per_series):
-            A = _get_changepoint_matrix(t_scaled, changepoint_ts)
-
-            start_idx = sum(self.n_changepoint_per_series[:i])
-            end_idx = start_idx + n_changepoints
-            mask = np.zeros_like(A)
-            mask[:, start_idx:end_idx] = 1
-
-            changepoint_design_tensor_list.append(A)
-            changepoint_mask_tensor_list.append(mask)
-
-        changepoint_design_tensor: np.ndarray = np.stack(
-            changepoint_design_tensor_list, axis=0
-        )
-        changepoint_mask_tensor: np.ndarray = np.stack(
-            changepoint_mask_tensor_list, axis=0
-        )
-        return changepoint_design_tensor * changepoint_mask_tensor
+        # Get individual changepoint matrices for each series
+        individual_matrices = [
+            _get_changepoint_matrix(t_scaled, cp_ts)
+            for cp_ts in self._changepoint_ts
+        ]
+    
+        # Create mask for each series' changepoints
+        changepoint_counts = [m.shape[1] for m in individual_matrices]
+        total_changepoints = sum(changepoint_counts)
+    
+        # Create mask - for each series, only its changepoints are non-zero
+        mask = jnp.zeros((self.n_series, total_changepoints))
+        start_idx = 0
+        for i, count in enumerate(changepoint_counts):
+            mask = mask.at[i, start_idx:start_idx+count].set(1)
+            start_idx += count
+    
+        # Stack individual matrices horizontally
+        full_matrix = jnp.concatenate(individual_matrices, axis=1)
+    
+        # Expand dimensions to (n_series, n_timepoints, total_changepoints)
+        full_matrix = jnp.tile(full_matrix, (self.n_series, 1, 1))
+    
+        # Apply mask so each series only sees its own changepoints
+        masked_matrix = full_matrix * mask.reshape((self.n_series, 1, -1))
+    
+        return masked_matrix
 
     def _setup_changepoints(self, t_scaled) -> None:
         """
