@@ -31,18 +31,15 @@ class HillEffect(BaseAdditiveOrMultiplicativeEffect):
         Mode of the effect (either "additive" or "multiplicative")
     """
 
-    def __init__(
-        self,
-        effect_mode: EFFECT_APPLICATION_TYPE = "multiplicative",
-        half_max_prior: Optional[Distribution] = None,
-        slope_prior: Optional[Distribution] = None,
-        max_effect_prior: Optional[Distribution] = None,
-    ):
-        self.half_max_prior = half_max_prior or dist.Gamma(1, 1)
-        self.slope_prior = slope_prior or dist.HalfNormal(10)
-        self.max_effect_prior = max_effect_prior or dist.Gamma(1, 1)
-
-        super().__init__(effect_mode=effect_mode)
+    def __init__(self, effect_mode: EFFECT_APPLICATION_TYPE='multiplicative',
+        half_max_prior: Optional[Distribution]=None, slope_prior: Optional[
+        Distribution]=None, max_effect_prior: Optional[Distribution]=None):
+        """TODO: Implement this function"""
+        super().__init__(effect_mode)
+    
+        self.half_max_prior = half_max_prior if half_max_prior is not None else dist.LogNormal(0, 1)
+        self.slope_prior = slope_prior if slope_prior is not None else dist.LogNormal(0, 1)
+        self.max_effect_prior = max_effect_prior if max_effect_prior is not None else dist.Normal(0, 1)
 
     def _predict(
         self,
