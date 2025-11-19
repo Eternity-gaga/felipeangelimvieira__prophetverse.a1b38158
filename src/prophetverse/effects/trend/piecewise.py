@@ -468,36 +468,24 @@ class PiecewiseLogisticTrend(PiecewiseLinearTrend):
         with loc=1.05 and scale=1.
     """
 
-    def __init__(
-        self,
-        changepoint_interval: int,
-        changepoint_range: int,
-        changepoint_prior_scale: float,
-        offset_prior_scale=10,
-        capacity_prior: dist.Distribution = None,
-        **kwargs,
-    ):
+    def __init__(self, changepoint_interval: int, changepoint_range: int,
+        changepoint_prior_scale: float, offset_prior_scale=10,
+        capacity_prior: dist.Distribution=None, **kwargs):
+        
         if capacity_prior is None:
-            capacity_prior = dist.TransformedDistribution(
-                dist.HalfNormal(
-                    0.2,
-                ),
-                dist.transforms.AffineTransform(loc=1.05, scale=1),
-            )
-
+            capacity_prior = dist.HalfNormal(1.05, 1)
+            
         self.capacity_prior = capacity_prior
-
+        
         super().__init__(
-            changepoint_interval,
-            changepoint_range,
-            changepoint_prior_scale,
+            changepoint_interval=changepoint_interval,
+            changepoint_range=changepoint_range,
+            changepoint_prior_scale=changepoint_prior_scale,
             offset_prior_scale=offset_prior_scale,
-            **kwargs,
+            **kwargs
         )
 
-    def _suggest_global_trend_and_offset(
-        self, y: pd.DataFrame
-    ) -> Tuple[jnp.array, jnp.array]:
+    def _suggest_global_trend_and_offset(self, y: pd.DataFrame) -> Tuple[jnp.array, jnp.array]:
         """
         Suggest the global trend and offset for the given time series data.
 
@@ -515,27 +503,18 @@ class PiecewiseLogisticTrend(PiecewiseLinearTrend):
             A tuple containing the suggested global rates
             and offset.
         """
-        t_arrays = self._index_to_scaled_timearray(
-            y.index.get_level_values(-1).unique()
-        )
-        y_arrays = series_to_tensor(y)
+        t = self._index_to_scaled_timearray(y.index.get_level_values(-1).unique())
+        y_array = series_to_tensor(y)
+        
+        # Get max values for each series as initial capacity estimates
+        capacities = y_array.max(axis=1).squeeze()
+        
+        # Calculate logistic parameters
+        k, m = _suggest_logistic_rate_and_offset(t, y_array, capacities)
+        
+        return k, m
 
-        if hasattr(self.capacity_prior, "loc"):
-            capacity_prior_loc = self.capacity_prior.loc
-        else:
-            capacity_prior_loc = y_arrays.max() * 1.05
-
-        global_rates, offset = _suggest_logistic_rate_and_offset(
-            t=t_arrays.squeeze(),
-            y=y_arrays.squeeze(),
-            capacities=capacity_prior_loc,
-        )
-
-        return global_rates, offset
-
-    def _predict(  # type: ignore[override]
-        self, data: jnp.ndarray, predicted_effects=None
-    ) -> jnp.ndarray:
+    def _predict(self, data: jnp.ndarray, predicted_effects=None) -> jnp.ndarray:
         """
         Compute the trend for the given changepoint matrix.
 
@@ -549,15 +528,21 @@ class PiecewiseLogisticTrend(PiecewiseLinearTrend):
         jnp.ndarray
             The computed trend.
         """
-        with numpyro.plate("series", self.n_series, dim=-3):
-            capacity = numpyro.sample("capacity", self.capacity_prior)
-
-        trend = super()._predict(data=data, predicted_effects=predicted_effects)
-        if self.n_series == 1:
-            capacity = capacity.squeeze()
-
-        trend = capacity / (1 + jnp.exp(-trend))
-        return trend
+        # First get the linear trend from parent class
+        linear_trend = super()._predict(data, predicted_effects)
+        
+        # Sample capacity
+        capacity = numpyro.sample("capacity", self.capacity_prior)
+        
+        # Apply logistic function
+        if linear_trend.ndim == 1:
+            capacity = capacity.reshape(-1)
+        elif linear_trend.ndim == 3:
+            capacity = capacity.reshape((-1, 1, 1))
+            
+        logistic_trend = capacity / (1 + jnp.exp(-linear_trend))
+        
+        return logistic_trend
 
 
 def _to_list_if_scalar(x, size=1):
@@ -597,7 +582,7 @@ def _enforce_array_if_zero_dim(x):
         The reshaped array.
     """
     if x.ndim == 0:
-        return x.reshape(1)
+        return np.array([x])
     return x
 
 
