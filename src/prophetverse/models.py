@@ -246,14 +246,12 @@ def _compute_mean_univariate(
     exogenous_effects: Optional[Dict[str, BaseEffect]] = None,
 ):
 
-    predicted_effects: Dict[str, jnp.ndarray] = {}
-
-    trend = trend_model(data=trend_data, predicted_effects=predicted_effects)
-    predicted_effects["trend"] = trend
+    mean = trend
 
     numpyro.deterministic("trend", trend)
+    predicted_effects["trend"] = trend
 
-    mean = trend
+    predicted_effects: Dict[str, jnp.ndarray] = {}
     # Exogenous effects
     if exogenous_effects is not None:
 
@@ -265,3 +263,5 @@ def _compute_mean_univariate(
             mean += effect
             predicted_effects[exog_effect_name] = effect
     return mean
+
+    trend = trend_model(data=trend_data, predicted_effects=predicted_effects)
