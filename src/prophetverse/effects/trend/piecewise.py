@@ -655,7 +655,7 @@ def _suggest_logistic_rate_and_offset(
         )
         raise ValueError(error_str.format(L0, L1, t, y, capacities))
 
-    k = (L1 - L0) / T
+    k = L1 / T
     m = -(L1 + k * t1)
 
     return k, m
