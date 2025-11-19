@@ -275,22 +275,29 @@ class BaseBayesianForecaster(BaseForecaster):
         self : object
             The fitted Bayesian forecaster.
         """
+        # Set scaling parameters
         self._set_y_scales(y)
-        y = self._scale_y(y)
-
+    
+        # Scale y if needed (skip for discrete likelihood)
+        y_scaled = self._scale_y(y)
+    
+        # Get data for numpyro model
+        fit_data = self._get_fit_data(y_scaled, X, fh)
+    
+        # Run inference
+        self.inference_engine_ = self._inference_engine
+        self.inference_engine_.fit(model=self.model, **fit_data)
+    
+        # Store posterior samples
+        self.posterior_samples_ = self.inference_engine_.get_samples()
+    
+        # Store original y and X for later use
+        self._y = y
+        self._X = X
+    
+        # Store internal indexes for period conversion
         self.internal_y_indexes_ = y.index
-        data = self._get_fit_data(y, X, fh)
-
-        self.distributions_ = data.get("distributions", {})
-
-        rng_key = self.rng_key
-        if rng_key is None:
-            rng_key = jax.random.PRNGKey(24)
-
-        self.inference_engine_ = self._inference_engine.clone()
-        self.inference_engine_.infer(self.model, **data)
-        self.posterior_samples_ = self.inference_engine_.posterior_samples_
-
+    
         return self
 
     def _predict(self, fh, X):
