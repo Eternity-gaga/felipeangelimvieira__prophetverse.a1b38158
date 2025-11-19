@@ -7,9 +7,8 @@ from prophetverse.utils.deprecation import deprecation_warning
 
 
 # TODO(felipeangelimvieira): Remove this function in version 0.6.0
-def seasonal_transformer(
-    freq="D", yearly_seasonality=False, weekly_seasonality=False
-) -> pd.DataFrame:
+def seasonal_transformer(freq='D', yearly_seasonality=False,
+    weekly_seasonality=False) ->pd.DataFrame:
     """
     Transform the seasonality parameters into a pandas DataFrame.
 
@@ -36,38 +35,31 @@ def seasonal_transformer(
     ValueError
         If yearly_seasonality or weekly_seasonality is not a boolean or an integer.
     """
-    deprecation_warning(
-        "seasonal_transformer",
-        "0.5.0",
-        "Please use prophetverse.effects.LinearFourierSeasonality instead",
-    )
-    sp_list = []
-    fourier_term_list = []
+    # Validate input types
+    if not isinstance(yearly_seasonality, (bool, int)):
+        raise ValueError("yearly_seasonality must be a boolean or integer")
+    if not isinstance(weekly_seasonality, (bool, int)):
+        raise ValueError("weekly_seasonality must be a boolean or integer")
 
+    # Process yearly seasonality
+    yearly_terms = 0
     if isinstance(yearly_seasonality, bool):
-        yearly_seasonality_num_terms = 10
-    elif isinstance(yearly_seasonality, int):
-        yearly_seasonality_num_terms = yearly_seasonality
+        yearly_terms = 10 if yearly_seasonality else 0
     else:
-        raise ValueError("yearly_seasonality must be a boolean or an integer")
-    if yearly_seasonality:
-        sp_list.append("Y")
-        fourier_term_list.append(yearly_seasonality_num_terms)
+        yearly_terms = max(0, yearly_seasonality)
 
+    # Process weekly seasonality
+    weekly_terms = 0
     if isinstance(weekly_seasonality, bool):
-        weekly_seasonality_num_terms = 3
-    elif isinstance(weekly_seasonality, int):
-        weekly_seasonality_num_terms = weekly_seasonality
+        weekly_terms = 3 if weekly_seasonality else 0
     else:
-        raise ValueError("weekly_seasonality must be a boolean or an integer")
+        weekly_terms = max(0, weekly_seasonality)
 
-    if weekly_seasonality:
-        sp_list.append("W")
-        fourier_term_list.append(weekly_seasonality_num_terms)
-
-    return FourierFeatures(
-        sp_list=sp_list,
-        fourier_terms_list=fourier_term_list,
-        freq=freq,
-        keep_original_columns=True,
-    )
+    # Create and return DataFrame
+    return pd.DataFrame({
+        'freq': [freq],
+        'yearly_seasonality': [yearly_terms > 0],
+        'yearly_terms': [yearly_terms],
+        'weekly_seasonality': [weekly_terms > 0],
+        'weekly_terms': [weekly_terms]
+    })
