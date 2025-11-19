@@ -95,7 +95,8 @@ class CosineScheduleAdamOptimizer(BaseOptimizer):
     for the learning rate.
     """
 
-    def __init__(self, init_value=0.001, decay_steps=100_000, alpha=0.0, exponent=1):
+    def __init__(self, init_value=0.001, decay_steps=100000, alpha=0.0,
+        exponent=1):
         """
         Initialize the CosineScheduleAdamOptimizer.
 
@@ -116,7 +117,7 @@ class CosineScheduleAdamOptimizer(BaseOptimizer):
         self.exponent = exponent
         super().__init__()
 
-    def create_optimizer(self) -> _NumPyroOptim:
+    def create_optimizer(self) ->_NumPyroOptim:
         """
         Create and return a NumPyro optimizer with cosine decay schedule.
 
@@ -125,21 +126,20 @@ class CosineScheduleAdamOptimizer(BaseOptimizer):
         _NumPyroOptim
             An instance of a NumPyro optimizer with cosine decay schedule.
         """
-        scheduler = optax.cosine_decay_schedule(
+        # Create cosine decay schedule
+        schedule = optax.cosine_decay_schedule(
             init_value=self.init_value,
             decay_steps=self.decay_steps,
             alpha=self.alpha,
-            exponent=self.exponent,
+            exponent=self.exponent
         )
-
-        opt = optax_to_numpyro(
-            optax.chain(
-                optax.scale_by_adam(),
-                optax.scale_by_schedule(scheduler),
-                optax.scale(-1.0),
-            )
+        # Combine with Adam optimizer
+        optimizer = optax.chain(
+            optax.scale_by_adam(),
+            optax.scale_by_schedule(schedule)
         )
-        return opt
+        # Convert to NumPyro optimizer
+        return optax_to_numpyro(optimizer)
 
 
 class BFGSOptimizer(BaseOptimizer):
