@@ -72,6 +72,7 @@ class AdamOptimizer(BaseOptimizer):
         step_size : float, optional
             The step size (learning rate) for the optimizer. Default is 0.001.
         """
+        """TODO: Implement this function"""
         self.step_size = step_size
         super().__init__()
 

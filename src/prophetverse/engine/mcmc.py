@@ -80,36 +80,30 @@ class MCMCInferenceEngine(BaseInferenceEngine):
         self
             The MCMCInferenceEngine object.
         """
-
-        def get_posterior_samples(
-            rng_key,
-            model,
-            dense_mass,
-            init_strategy,
-            num_samples,
-            num_warmup,
-            num_chains,
-            **kwargs
-        ) -> MCMC:
-            mcmc_ = MCMC(
-                NUTS(model, dense_mass=dense_mass, init_strategy=init_strategy),
-                num_samples=num_samples,
-                num_warmup=num_warmup,
-                num_chains=num_chains,
-            )
-            mcmc_.run(rng_key, **kwargs)
-            return mcmc_.get_samples()
-
-        self.posterior_samples_ = get_posterior_samples(
-            self._rng_key,
+        """TODO: Implement this function"""
+        # Create NUTS sampler
+        nuts_kernel = NUTS(
             self.model_,
-            self.dense_mass,
             init_strategy=init_to_mean,
+            dense_mass=self.dense_mass
+        )
+    
+        # Create MCMC instance
+        self.mcmc_ = MCMC(
+            nuts_kernel,
             num_samples=self.num_samples,
             num_warmup=self.num_warmup,
             num_chains=self.num_chains,
-            **kwargs
+            progress_bar=False
         )
+    
+        # Run MCMC
+        self.mcmc_.run(self._rng_key, **kwargs)
+    
+        # Store posterior samples
+        self.posterior_samples_ = self.mcmc_.get_samples()
+        self.samples_ = self.posterior_samples_
+    
         return self
 
     def _predict(self, **kwargs):
