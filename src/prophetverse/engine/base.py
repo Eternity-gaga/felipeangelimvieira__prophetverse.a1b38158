@@ -107,9 +107,13 @@ class BaseInferenceEngine(BaseObject):
 
 
 # TODO: remove this class in 0.6 release
-class InferenceEngine(BaseInferenceEngine):  # pragma: no cover
+class InferenceEngine(BaseInferenceEngine):
     """Temporary class to handle deprecation of InferenceEngine."""
 
     def __init__(self, rng_key=None):
-        deprecation_warning("InferenceEngine", "0.5.0")
-        super().__init__(rng_key)
+        """TODO: Implement this function"""
+        deprecation_warning(
+            "InferenceEngine is deprecated and will be removed in version 0.6. "
+            "Use BaseInferenceEngine instead."
+        )
+        super().__init__(rng_key=rng_key)
