@@ -36,118 +36,60 @@ class ExpandColumnPerLevel(BaseTransformer):
 
     def __init__(self, columns_regex: list[str]):
         self.columns_regex = columns_regex
-        super().__init__()
-
-    def fit(self, X: pd.DataFrame, y: Optional[pd.DataFrame] = None):
-        """
-        Fit the transformer to the input data.
-
-        Parameters
-        ----------
-        X : pd.DataFrame
-            The input data.
-        y : pd.Series or None
-            The target variable. Not used in this transformer.
-
-        Returns
-        -------
-        self : ExpandColumnPerLevel
-            The fitted transformer object.
-        """
-        regex_patterns = [re.compile(str(pattern)) for pattern in self.columns_regex]
-        self.matched_columns_ = {
-            col
-            for col in X.columns
-            for pattern in regex_patterns
-            if pattern.match(str(col))
-        }
-
+        self.matched_columns_ = set()
         self.new_columns_ = {}
-        # Ensure identifiers are tuples
-        if X.index.nlevels == 1:
-            self.skip_transform_ = True
-            self.series_identifiers_ = None
-            self.new_columns_ = {col: col for col in self.matched_columns_}
-            return self
+        self.identifiers_ = set()
 
-        self.skip_transform_ = False
-        self.series_identifiers_ = [
-            idx if isinstance(idx, tuple) else (idx,)
-            for idx in X.index.droplevel(-1).unique()
-        ]
-        for identifier in self.series_identifiers_:
-            for col in self.matched_columns_:
-                self.new_columns_[self.get_col_name(col, identifier)] = col
+    def fit(self, X: pd.DataFrame, y: Optional[pd.DataFrame]=None):
+        # Find all columns that match any of the regex patterns
+        matched = set()
+        for pattern in self.columns_regex:
+            matched.update([col for col in X.columns if re.fullmatch(pattern, col)])
+        
+        self.matched_columns_ = matched
+        
+        # Get all unique identifiers from the multi-index
+        if isinstance(X.index, pd.MultiIndex):
+            self.identifiers_ = set(X.index)
+        else:
+            self.identifiers_ = {tuple([idx]) for idx in X.index}
+            
         return self
 
     @classmethod
     def get_col_name(cls, column: str, identifier: tuple) -> str:
-        """
-        Generate the new column name based on the original name and the identifier.
+        # Create new column name by combining original name and identifier
+        identifier_str = "_".join(str(i) for i in identifier)
+        return f"{column}_for_{identifier_str}"
 
-        Parameters
-        ----------
-        column : str
-            The original column name.
-        identifier : tuple
-            The identifier for the column.
-
-        Returns
-        -------
-        new_col_name : str
-            The new column name.
-        """
-        return f"{column}_dup_{'-'.join(identifier)}"
-
-    def transform(self, X: pd.DataFrame, y: Optional[pd.DataFrame] = None):
-        """
-        Transform the input data by expanding the columns.
-
-        Parameters
-        ----------
-        X : pd.DataFrame
-            The input data.
-        y : pd.Series or None
-            The target variable. Not used in this transformer.
-
-        Returns
-        -------
-        X_transformed : pd.DataFrame
-            The transformed data with expanded columns.
-        """
-        if self.skip_transform_:
-            return X
-
-        if not isinstance(X.index, pd.MultiIndex):
-            raise ValueError("Input must have a multi-level index")
-        X_original = X.copy()
-        X = X.copy()
-
-        matched_columns = self.matched_columns_
-
-        # Ensure identifiers are tuples
-        series_identifiers = [
-            idx if isinstance(idx, tuple) else (idx,)
-            for idx in X.index.droplevel(-1).unique()
-        ]
-
-        def get_col_name(column, identifier):
-            return f"{column}_dup_{'-'.join(identifier)}"
-
-        for match in matched_columns:
-            for identifier in series_identifiers:
-                X[get_col_name(match, identifier)] = np.float64(0)
-
-        self.new_columns_ = {}
-        for identifier in series_identifiers:
-
-            for column in matched_columns:
-                self.new_columns_[get_col_name(column, identifier)] = column
-                X.loc[identifier, get_col_name(column, identifier)] = X_original.loc[
-                    identifier, column
-                ].values.flatten()
-                X[get_col_name(column, identifier)] = X[
-                    get_col_name(column, identifier)
-                ].fillna(0)
-
-        return X.drop(columns=matched_columns)
+    def transform(self, X: pd.DataFrame, y: Optional[pd.DataFrame]=None):
+        if not self.matched_columns_:
+            return X.copy()
+            
+        # Create a copy of the dataframe to avoid modifying the original
+        X_transformed = X.copy()
+        
+        # Get identifiers if not already set (in case transform is called without fit)
+        if not hasattr(self, 'identifiers_') or not self.identifiers_:
+            if isinstance(X.index, pd.MultiIndex):
+                self.identifiers_ = set(X.index)
+            else:
+                self.identifiers_ = {tuple([idx]) for idx in X.index}
+        
+        # For each matched column and each identifier, create new columns
+        for column in self.matched_columns_:
+            for identifier in self.identifiers_:
+                new_col = self.get_col_name(column, identifier)
+                self.new_columns_[new_col] = column
+                
+                # Initialize new column with zeros
+                X_transformed[new_col] = 0
+                
+                # Set values for rows with matching identifier
+                mask = X.index == identifier if len(identifier) == 1 else \
+                       (X.index.get_level_values(i) == identifier[i] for i in range(len(identifier)))
+                if len(identifier) > 1:
+                    mask = np.all(mask, axis=0)
+                X_transformed.loc[mask, new_col] = X.loc[mask, column]
+        
+        return X_transformed
