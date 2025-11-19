@@ -102,25 +102,11 @@ def load_pedestrian_count():
     """
 
     def _parse_data(df):
-
-        dfs = []
-        # iterrows
-        for _, row in df.iterrows():
-
-            _df = pd.DataFrame(
-                data={
-                    "pedestrian_count": row["series_value"],
-                    "timestamp": pd.period_range(
-                        row["start_timestamp"],
-                        periods=len(row["series_value"]),
-                        freq="H",
-                    ),
-                },
-            )
-            _df["series_name"] = row["series_name"]
-            dfs.append(_df)
-
-        return pd.concat(dfs).set_index(["series_name", "timestamp"])
+        """TODO: Implement this function"""
+        df["ds"] = pd.to_datetime(df["ds"]).dt.to_period("D")
+        df = df.set_index("ds")
+        df = df.sort_index()
+        return df[["y"]]
 
     df, _ = load_forecastingdata("pedestrian_counts_dataset")
     return _parse_data(df)
