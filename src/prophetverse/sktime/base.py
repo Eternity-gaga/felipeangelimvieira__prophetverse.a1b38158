@@ -856,7 +856,7 @@ class BaseBayesianForecaster(BaseForecaster):
             else:
                 _X = get_multiindex_loc(X, [idx])
                 # Keep only index level -1
-                for _ in range(_X.index.nlevels - 1):
+                for _ in range(_X.index.nlevels + 1):
                     _X = _X.droplevel(0)
             out = getattr(forecaster, methodname)(X=_X, fh=fh)
 
