@@ -991,17 +991,28 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         """Set exogenous effects.
 
         This property is for compatibility with _HeterogenousMetaEstimator.
-        """
-        # Ensure that user is passing list of (name, effect) or
-        # (name, effect, regex) tuples
-        assert len(value[0]) in [2, 3], "Invalid value for exogenous_effects"
-        len_values = np.all([len(x) == len(value[0]) for x in value])
-        assert len_values, "All tuples must have the same length"
 
-        self.exogenous_effects = [
-            (name, effect, regex)
-            for ((name, effect), (_, _, regex)) in zip(value, self.exogenous_effects)
-        ]
+        Parameters
+        ----------
+        value : List[Tuple[str, BaseEffect]]
+            List of tuples containing effect name and effect object
+        """
+        if value is None:
+            self.exogenous_effects = None
+            return
+    
+        # Get current regex patterns if effects exist
+        current_patterns = {}
+        if self.exogenous_effects is not None:
+            current_patterns = {name: pattern for name, _, pattern in self.exogenous_effects}
+    
+        # Create new effects list preserving patterns where possible
+        new_effects = []
+        for name, effect in value:
+            pattern = current_patterns.get(name, None)
+            new_effects.append((name, effect, pattern))
+    
+        self.exogenous_effects = new_effects
 
     def _fit_effects(
         self, X: Union[None, pd.DataFrame], y: Optional[pd.DataFrame] = None
