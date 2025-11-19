@@ -1139,12 +1139,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
             If the trend parameter is not one of 'linear', 'logistic', 'flat'
             or a BaseEffect instance.
         """
-        if isinstance(self.trend, str):
-            deprecation_warning(
-                "trend (str)",
-                "0.5.0",
-                "Pass a BaseEffect instance instead.",
-            )
         # Changepoints and trend
         if self.trend == "linear":
             return PiecewiseLinearTrend(
@@ -1176,11 +1170,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
                     ),
                 ),
             )
-        elif self.trend == "flat":
-            return FlatTrend(changepoint_prior_scale=self.changepoint_prior_scale)
-
-        elif isinstance(self.trend, BaseEffect):
-            return self.trend
 
         raise ValueError(
             "trend must be either 'linear', 'logistic' or a BaseEffect instance."
