@@ -239,29 +239,35 @@ def _to_positive(
     )
 
 
-def _compute_mean_univariate(
-    trend_model: BaseEffect,
-    trend_data: Dict[str, jnp.ndarray],
-    data: Optional[Dict[str, jnp.ndarray]] = None,
-    exogenous_effects: Optional[Dict[str, BaseEffect]] = None,
-):
+def _compute_mean_univariate(trend_model: BaseEffect, trend_data: Dict[str,
+    jnp.ndarray], data: Optional[Dict[str, jnp.ndarray]]=None,
+    exogenous_effects: Optional[Dict[str, BaseEffect]]=None):
+    """Compute the mean of the univariate time series model by combining
+    the trend with exogenous effects.
 
-    predicted_effects: Dict[str, jnp.ndarray] = {}
+    Parameters
+    ----------
+    trend_model : BaseEffect
+        The trend model component
+    trend_data : Dict[str, jnp.ndarray]
+        Data needed for the trend model
+    data : Optional[Dict[str, jnp.ndarray]], optional
+        Dictionary of exogenous data, by default None
+    exogenous_effects : Optional[Dict[str, BaseEffect]], optional
+        Dictionary of exogenous effects, by default None
 
-    trend = trend_model(data=trend_data, predicted_effects=predicted_effects)
-    predicted_effects["trend"] = trend
-
-    numpyro.deterministic("trend", trend)
-
-    mean = trend
-    # Exogenous effects
-    if exogenous_effects is not None:
-
-        for exog_effect_name, exog_effect in exogenous_effects.items():
-            transformed_data = data[exog_effect_name]  # type: ignore[index]
-            with numpyro.handlers.scope(prefix=exog_effect_name):
-                effect = exog_effect(transformed_data, predicted_effects)
-            effect = numpyro.deterministic(exog_effect_name, effect)
-            mean += effect
-            predicted_effects[exog_effect_name] = effect
+    Returns
+    -------
+    jnp.ndarray
+        The combined mean of trend and exogenous effects
+    """
+    # Compute trend component
+    mean = trend_model(trend_data)
+    
+    # Add exogenous effects if they exist
+    if exogenous_effects is not None and data is not None:
+        for effect_name, effect in exogenous_effects.items():
+            if effect_name in data:
+                mean = mean + effect(data[effect_name])
+    
     return mean
