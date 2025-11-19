@@ -31,7 +31,7 @@ _LIKELIHOOD_MODEL_MAP = {
 _DISCRETE_LIKELIHOODS = ["negbinomial"]
 
 
-class Prophetverse(BaseProphetForecaster):
+class Prophetverse():
     """Univariate ``Prophetverse`` forecaster, with support for multiple likelihoods.
 
     Differences to facebook's prophet:
@@ -230,12 +230,6 @@ class Prophetverse(BaseProphetForecaster):
 
         if self.noise_scale <= 0:
             raise ValueError("noise_scale must be greater than 0.")
-
-        if self.likelihood not in _LIKELIHOOD_MODEL_MAP:
-            raise ValueError(
-                f"likelihood must be one of {list(_LIKELIHOOD_MODEL_MAP.keys())}"
-                + "Got {self.likelihood}."
-            )
 
     def _get_fit_data(self, y, X, fh):
         """
