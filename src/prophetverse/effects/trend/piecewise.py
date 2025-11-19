@@ -684,9 +684,8 @@ def _get_changepoint_matrix(t: jnp.ndarray, changepoint_t: jnp.array) -> jnp.nda
     return A
 
 
-def _get_changepoint_timeindexes(
-    t: jnp.ndarray, changepoint_interval: int, changepoint_range: float = 0.90
-) -> jnp.array:
+def _get_changepoint_timeindexes(t: jnp.ndarray, changepoint_interval: int,
+    changepoint_range: float=0.9) ->jnp.array:
     """
     Return an array of time indexes for changepoints based on the given parameters.
 
@@ -706,12 +705,34 @@ def _get_changepoint_timeindexes(
     jnp.array
         An array of time indexes for changepoints.
     """
-    if changepoint_range < 1 and changepoint_range > 0:
-        max_t = t.max() * changepoint_range
-    elif changepoint_range >= 1:
-        max_t = changepoint_range
+    # Determine the range of timepoints to consider for changepoints
+    if changepoint_range <= 0:
+        # Negative values mean count from end
+        t_range = t[-int(abs(changepoint_range)):]
+    elif changepoint_range < 1:
+        # Fraction of the time series
+        cutoff = int(len(t) * changepoint_range)
+        t_range = t[:cutoff]
     else:
-        max_t = t.max() + changepoint_range
-
-    changepoint_t = jnp.arange(0, max_t, changepoint_interval)
+        # Absolute number of timepoints
+        t_range = t[:int(changepoint_range)]
+    
+    # Generate changepoints at regular intervals within the range
+    if len(t_range) < 2:
+        return jnp.array([])
+    
+    # Get the start and end of the range
+    start = t_range[0]
+    end = t_range[-1]
+    
+    # Calculate number of changepoints that fit in the range
+    n_changepoints = int((end - start) / changepoint_interval)
+    
+    # Generate the changepoint times
+    changepoint_t = jnp.linspace(
+        start + changepoint_interval,
+        start + n_changepoints * changepoint_interval,
+        n_changepoints
+    )
+    
     return changepoint_t

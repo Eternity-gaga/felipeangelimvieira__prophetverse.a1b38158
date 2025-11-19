@@ -83,8 +83,11 @@ class BaseEffect(BaseObject):
     }
 
     def __init__(self):
-        self._input_feature_column_names: List[str] = []
-        self._is_fitted: bool = False
+        """Initialize the BaseEffect with default attributes."""
+        super().__init__()
+        self._input_feature_column_names = []
+        self._is_fitted = False
+        self.id = ""
 
     @property
     def input_feature_column_names(self) -> List[str]:
