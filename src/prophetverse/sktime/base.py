@@ -230,33 +230,6 @@ class BaseBayesianForecaster(BaseForecaster):
         """
         raise NotImplementedError("Must be implemented by subclass")
 
-    # pragma: no cover
-    def model(self, *args, **kwargs):
-        """
-        Numpyro model.
-
-        This method must be implemented by the subclass, or overriden as
-        a class attribute.
-
-        Parameters
-        ----------
-        *args : tuple
-            Positional arguments.
-        **kwargs : dict
-            Keyword arguments.
-
-        Returns
-        -------
-        Any
-            Model output.
-
-        Raises
-        ------
-        NotImplementedError
-            If the method is not implemented by the subclass.
-        """
-        raise NotImplementedError("Must be implemented by subclass")
-
     def _fit(self, y, X, fh):
         """
         Fit the Bayesian forecaster to the training data.
@@ -426,30 +399,6 @@ class BaseBayesianForecaster(BaseForecaster):
 
         predictive_samples_ = self.inference_engine_.predict(**predict_data)
         return predictive_samples_
-
-    def predict_all_sites_samples(self, fh, X=None):
-        """
-        Predicts samples for all sites.
-
-        Parameters
-        ----------
-        fh : int or array-like
-            The forecast horizon or an array-like object representing the forecast
-            horizons.
-        X : array-like, optional
-            The input features for prediction. Defaults to None.
-
-        Returns
-        -------
-        pandas.DataFrame
-            A DataFrame containing the predicted samples for all sites.
-        """
-        deprecation_warning(
-            "predict_all_sites_samples",
-            "0.5.0",
-            "Use the `predict_component_samples` method instead.",
-        )
-        return self.predict_component_samples(fh=fh, X=X)
 
     def predict_component_samples(self, fh, X=None):
         """
@@ -802,72 +751,6 @@ class BaseBayesianForecaster(BaseForecaster):
             compact=compact,
             figsize=figsize,
         )
-
-    @property
-    def site_names(self) -> list[Any]:
-        """
-        Return site names.
-
-        Returns
-        -------
-        List[Any]
-            List of site names.
-        """
-        return list(self.posterior_samples_.keys())
-
-    def _vectorize_predict_method(
-        self, methodname: str, X: pd.DataFrame, fh: ForecastingHorizon
-    ):
-        """
-        Handle sktime's "vectorization" of timeseries.
-
-        When a multiindex is passed as input and the forecaster does not accept natively
-        hierarchical data, it will create a dataframe of forecasters, and they should be
-        called with the corresponding index.
-
-        Parameters
-        ----------
-        methodname : str
-            The method name to call.
-        X : pd.DataFrame
-            The input data.
-        fh : ForecastingHorizon
-            The forecasting horizon.
-
-        Returns
-        -------
-        pd.DataFrame
-            The output of the method.
-        """
-        if not self._is_vectorized:
-            return getattr(self, methodname)(X=X, fh=fh)
-
-        def _coerce_to_tuple(x):
-            if isinstance(x, (tuple, list)):
-                return x
-            return (x,)
-
-        outs = []
-        for idx, data in self.forecasters_.iterrows():
-            forecaster = data[0]
-
-            if X is None:
-                _X = None
-            else:
-                _X = get_multiindex_loc(X, [idx])
-                # Keep only index level -1
-                for _ in range(_X.index.nlevels - 1):
-                    _X = _X.droplevel(0)
-            out = getattr(forecaster, methodname)(X=_X, fh=fh)
-
-            if not isinstance(idx, (tuple, list)):
-                idx = [idx]
-            new_index = pd.MultiIndex.from_tuples(
-                [[*idx, *_coerce_to_tuple(dateidx)] for dateidx in out.index]
-            )
-            out.set_index(new_index, inplace=True)
-            outs.append(out)
-        return pd.concat(outs, axis=0)
 
 
 class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
