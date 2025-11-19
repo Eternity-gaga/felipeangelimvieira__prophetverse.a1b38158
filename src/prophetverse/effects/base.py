@@ -148,7 +148,7 @@ class BaseEffect(BaseObject):
         if X is None or X.empty:
             self._input_feature_column_names = []
         else:
-            self._input_feature_column_names = X.columns.tolist()
+            pass
 
         self._fit(y=y, X=X, scale=scale)
         self._is_fitted = True
