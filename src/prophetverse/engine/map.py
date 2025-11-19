@@ -188,6 +188,10 @@ class MAPInferenceEngine(BaseInferenceEngine):
 class MAPInferenceEngineError(Exception):
     """Exception raised for NaN losses in MAPInferenceEngine."""
 
-    def __init__(self, message="NaN losses in MAPInferenceEngine"):
-        self.message = message
-        super().__init__(self.message)
+    def __init__(self, message='NaN losses in MAPInferenceEngine'):
+        """Initialize the MAPInferenceEngineError with an optional custom message.
+    
+        Args:
+            message (str, optional): The error message. Defaults to 'NaN losses in MAPInferenceEngine'.
+        """
+        super().__init__(message)
