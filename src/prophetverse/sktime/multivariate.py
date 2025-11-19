@@ -425,7 +425,7 @@ class HierarchicalProphet(BaseProphetForecaster):
         return self.aggregator_.transform(y)
 
     @classmethod
-    def get_test_params(cls, parameter_set="default") -> List[dict[str, Any]]:
+    def get_test_params(cls, parameter_set='default') ->List[dict[str, Any]]:
         """Params to be used in sktime unit tests.
 
         Parameters
@@ -438,15 +438,26 @@ class HierarchicalProphet(BaseProphetForecaster):
         List[dict[str, int]]
             A list of dictionaries containing the test parameters.
         """
-        return [
+        params = [
             {
-                "optimizer_steps": 1,
-                "inference_method": "map",
+                "trend": "linear",
+                "changepoint_interval": 5,
+                "changepoint_range": 0.5,
+                "mcmc_samples": 10,
+                "mcmc_warmup": 5,
+                "optimizer_steps": 10,
+                "noise_scale": 0.1,
             },
             {
-                "inference_method": "mcmc",
-                "mcmc_samples": 1,
-                "mcmc_warmup": 1,
-                "mcmc_chains": 1,
-            },
+                "trend": "logistic",
+                "changepoint_interval": 10,
+                "changepoint_range": 0.6,
+                "shared_features": ["feature1"],
+                "mcmc_samples": 20,
+                "mcmc_warmup": 10,
+                "optimizer_steps": 20,
+                "noise_scale": 0.05,
+                "correlation_matrix_concentration": 2.0,
+            }
         ]
+        return params
