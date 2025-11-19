@@ -38,8 +38,6 @@ class HillEffect(BaseAdditiveOrMultiplicativeEffect):
         slope_prior: Optional[Distribution] = None,
         max_effect_prior: Optional[Distribution] = None,
     ):
-        self.half_max_prior = half_max_prior or dist.Gamma(1, 1)
-        self.slope_prior = slope_prior or dist.HalfNormal(10)
         self.max_effect_prior = max_effect_prior or dist.Gamma(1, 1)
 
         super().__init__(effect_mode=effect_mode)

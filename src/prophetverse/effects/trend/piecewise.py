@@ -468,31 +468,30 @@ class PiecewiseLogisticTrend(PiecewiseLinearTrend):
         with loc=1.05 and scale=1.
     """
 
-    def __init__(
-        self,
-        changepoint_interval: int,
-        changepoint_range: int,
-        changepoint_prior_scale: float,
-        offset_prior_scale=10,
-        capacity_prior: dist.Distribution = None,
-        **kwargs,
-    ):
+    def __init__(self, changepoint_interval: int, changepoint_range: int,
+        changepoint_prior_scale: float, offset_prior_scale=10, capacity_prior:
+        dist.Distribution=None, **kwargs):
+        """Initialize the PiecewiseLogisticTrend model.
+    
+        Args:
+            changepoint_interval: Interval between changepoints
+            changepoint_range: Range of changepoints
+            changepoint_prior_scale: Prior scale for changepoints
+            offset_prior_scale: Prior scale for offset (default 10)
+            capacity_prior: Prior distribution for capacity (default HalfNormal(1.05, 1))
+            **kwargs: Additional arguments passed to parent class
+        """
         if capacity_prior is None:
-            capacity_prior = dist.TransformedDistribution(
-                dist.HalfNormal(
-                    0.2,
-                ),
-                dist.transforms.AffineTransform(loc=1.05, scale=1),
-            )
-
+            capacity_prior = dist.HalfNormal(1.05, 1)
+        
         self.capacity_prior = capacity_prior
-
+    
         super().__init__(
-            changepoint_interval,
-            changepoint_range,
-            changepoint_prior_scale,
+            changepoint_interval=changepoint_interval,
+            changepoint_range=changepoint_range,
+            changepoint_prior_scale=changepoint_prior_scale,
             offset_prior_scale=offset_prior_scale,
-            **kwargs,
+            **kwargs
         )
 
     def _suggest_global_trend_and_offset(
