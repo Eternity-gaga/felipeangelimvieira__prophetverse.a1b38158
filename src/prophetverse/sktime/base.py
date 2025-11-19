@@ -34,7 +34,7 @@ from prophetverse.utils import get_multiindex_loc
 from prophetverse.utils.deprecation import deprecation_warning
 
 
-class BaseBayesianForecaster(BaseForecaster):
+class BaseBayesianForecaster():
     """
 
     A base class for numpyro Bayesian forecasters in sktime.
