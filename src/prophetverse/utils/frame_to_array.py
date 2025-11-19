@@ -43,7 +43,7 @@ def convert_index_to_days_since_epoch(idx: pd.Index) -> np.array:
     return t.to_numpy(dtype=np.int64) // NANOSECONDS_TO_SECONDS / (3600 * 24.0)
 
 
-def series_to_tensor(y: pd.DataFrame) -> jnp.ndarray:
+def series_to_tensor(y: pd.DataFrame) ->jnp.ndarray:
     """
     Convert all series of a hierarchical time series to a JAX tensor.
 
@@ -57,24 +57,10 @@ def series_to_tensor(y: pd.DataFrame) -> jnp.ndarray:
     jnp.ndarray
         The JAX tensor representing all series.
     """
-    names = []
-    array = []
-    series_len = None
-
-    if y.index.nlevels == 1:
-        return jnp.array(y.values).reshape((1, -1, len(y.columns)))
-
-    for idx, series in iterate_all_series(y):
-        if series_len is None:
-            series_len = len(series)
-        if len(series) != series_len:
-            raise ValueError(
-                f"Series {idx} has length {len(series)}, but expected {series_len}"
-            )
-
-        names.append(idx)
-        array.append(series.values.reshape((-1, len(y.columns))))
-    return jnp.array(array)
+    series_list = []
+    for _, series in iterate_all_series(y):
+        series_list.append(series.values)
+    return jnp.array(series_list)
 
 
 def series_to_tensor_or_array(y: pd.DataFrame) -> jnp.ndarray:
