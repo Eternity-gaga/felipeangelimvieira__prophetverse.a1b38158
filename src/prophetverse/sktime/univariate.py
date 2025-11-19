@@ -259,18 +259,6 @@ class Prophetverse(BaseProphetForecaster):
 
         self.trend_model_ = self._get_trend_model()
 
-        if self._likelihood_is_discrete:
-            # Scale the data, since _get_fit_data receives
-            # a non-scaled y for discrete likelihoods
-            self.trend_model_.fit(X=X, y=y / self._scale)
-        else:
-            self.trend_model_.fit(X=X, y=y)
-
-        # Exogenous features
-
-        if X is None:
-            X = pd.DataFrame(index=y.index)
-
         if self.feature_transformer is not None:
 
             X = self.feature_transformer.fit_transform(X)

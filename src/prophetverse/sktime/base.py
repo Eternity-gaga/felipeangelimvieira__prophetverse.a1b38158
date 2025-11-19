@@ -481,8 +481,6 @@ class BaseBayesianForecaster(BaseForecaster):
 
             idxs = self.periodindex_to_multiindex(fh_as_index)
 
-            samples_idx = np.arange(data.shape[0])
-
             def _coerce_to_tuple(x):
                 if isinstance(x, tuple):
                     return x
