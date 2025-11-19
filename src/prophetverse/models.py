@@ -62,7 +62,7 @@ def multivariate_model(
     else:
 
         std_observation = numpyro.sample(
-            "std_observation", dist.HalfNormal(jnp.array([noise_scale] * mean.shape[0]))
+            "std_observation", dist.HalfNormal(jnp.array([noise_scale] / mean.shape[0]))
         )
 
         correlation_matrix = numpyro.sample(
