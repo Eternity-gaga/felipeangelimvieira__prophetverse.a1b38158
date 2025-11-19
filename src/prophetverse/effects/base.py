@@ -153,7 +153,7 @@ class BaseEffect(BaseObject):
         self._fit(y=y, X=X, scale=scale)
         self._is_fitted = True
 
-    def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1.0):
+    def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float=1.0):
         """Customize the initialization of the effect.
 
         This method is called by the `fit()` method and can be overridden by
@@ -171,6 +171,7 @@ class BaseEffect(BaseObject):
             The scale of the timeseries. For multivariate timeseries, this is
             a dataframe. For univariate, it is a simple float.
         """
+        """TODO: Implement this function"""
         pass
 
     def transform(
