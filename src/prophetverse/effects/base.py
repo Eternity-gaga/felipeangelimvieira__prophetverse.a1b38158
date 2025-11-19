@@ -272,8 +272,6 @@ class BaseEffect(BaseObject):
             multivariate timeseries, where T is the number of timepoints and N is the
             number of series.
         """
-        if predicted_effects is None:
-            predicted_effects = {}
 
         x = self._predict(data, predicted_effects)
 
