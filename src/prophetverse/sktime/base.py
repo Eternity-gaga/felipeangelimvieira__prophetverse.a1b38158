@@ -921,54 +921,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
     _steps_attr = "_exogenous_effects"
     _steps_fitted_attr = "exogenous_effects_"
 
-    def __init__(
-        self,
-        trend: Union[BaseEffect, str] = "linear",
-        changepoint_interval: int = 25,
-        changepoint_range: Union[float, int] = 0.8,
-        changepoint_prior_scale: float = 0.001,
-        offset_prior_scale: float = 0.1,
-        capacity_prior_scale=0.2,
-        capacity_prior_loc=1.1,
-        exogenous_effects: Optional[List[BaseEffect]] = None,
-        default_effect: Optional[BaseEffect] = None,
-        rng_key: jax.typing.ArrayLike = None,
-        inference_method: str = "map",
-        mcmc_samples: int = 2000,
-        mcmc_warmup: int = 200,
-        mcmc_chains: int = 4,
-        optimizer_steps: int = 100_000,
-        optimizer_name: str = "Adam",
-        optimizer_kwargs: Optional[dict] = None,
-        inference_engine: Optional[BaseInferenceEngine] = None,
-        scale=None,
-    ):
-
-        # Trend related hyperparams
-        self.trend = trend
-        self.changepoint_interval = changepoint_interval
-        self.changepoint_range = changepoint_range
-        self.changepoint_prior_scale = changepoint_prior_scale
-        self.offset_prior_scale = offset_prior_scale
-        self.capacity_prior_scale = capacity_prior_scale
-        self.capacity_prior_loc = capacity_prior_loc
-
-        # Exogenous variables related hyperparams
-        self.exogenous_effects = exogenous_effects
-        self.default_effect = default_effect
-        super().__init__(
-            rng_key=rng_key,
-            inference_method=inference_method,
-            mcmc_samples=mcmc_samples,
-            mcmc_warmup=mcmc_warmup,
-            mcmc_chains=mcmc_chains,
-            optimizer_steps=optimizer_steps,
-            optimizer_name=optimizer_name,
-            optimizer_kwargs=optimizer_kwargs,
-            scale=scale,
-            inference_engine=inference_engine,
-        )
-
     @property
     def _trend(self):
         """Return trend.
@@ -976,32 +928,67 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         This property is for compatibility with _HeterogenousMetaEstimator.
         """
 
-    @property
-    def _exogenous_effects(self):
-        """Return exogenous effects.
-
-        This property is for compatibility with _HeterogenousMetaEstimator.
+    def _get_trend_model(self):
         """
-        if self.exogenous_effects is None:
-            return []
-        return [(name, effect) for name, effect, _ in self.exogenous_effects]
+        Return the trend model based on the specified trend parameter.
 
-    @_exogenous_effects.setter
-    def _exogenous_effects(self, value):
-        """Set exogenous effects.
+        Returns
+        -------
+        BaseEffect
+            The trend model based on the specified trend parameter.
 
-        This property is for compatibility with _HeterogenousMetaEstimator.
+        Raises
+        ------
+        ValueError
+            If the trend parameter is not one of 'linear', 'logistic', 'flat'
+            or a BaseEffect instance.
         """
-        # Ensure that user is passing list of (name, effect) or
-        # (name, effect, regex) tuples
-        assert len(value[0]) in [2, 3], "Invalid value for exogenous_effects"
-        len_values = np.all([len(x) == len(value[0]) for x in value])
-        assert len_values, "All tuples must have the same length"
+        if isinstance(self.trend, str):
+            deprecation_warning(
+                "trend (str)",
+                "0.5.0",
+                "Pass a BaseEffect instance instead.",
+            )
+        # Changepoints and trend
+        if self.trend == "linear":
+            return PiecewiseLinearTrend(
+                changepoint_interval=self.changepoint_interval,
+                changepoint_range=self.changepoint_range,
+                changepoint_prior_scale=self.changepoint_prior_scale,
+                offset_prior_scale=self.offset_prior_scale,
+            )
 
-        self.exogenous_effects = [
-            (name, effect, regex)
-            for ((name, effect), (_, _, regex)) in zip(value, self.exogenous_effects)
-        ]
+        elif self.trend == "linear_raw":
+            return PiecewiseLinearTrend(
+                changepoint_interval=self.changepoint_interval,
+                changepoint_range=self.changepoint_range,
+                changepoint_prior_scale=self.changepoint_prior_scale,
+                offset_prior_scale=self.offset_prior_scale,
+                remove_seasonality_before_suggesting_initial_vals=False,
+            )
+
+        elif self.trend == "logistic":
+            return PiecewiseLogisticTrend(
+                changepoint_interval=self.changepoint_interval,
+                changepoint_range=self.changepoint_range,
+                changepoint_prior_scale=self.changepoint_prior_scale,
+                offset_prior_scale=self.offset_prior_scale,
+                capacity_prior=dist.TransformedDistribution(
+                    dist.HalfNormal(self.capacity_prior_scale),
+                    dist.transforms.AffineTransform(
+                        loc=self.capacity_prior_loc, scale=1
+                    ),
+                ),
+            )
+        elif self.trend == "flat":
+            return FlatTrend(changepoint_prior_scale=self.changepoint_prior_scale)
+
+        elif isinstance(self.trend, BaseEffect):
+            return self.trend
+
+        raise ValueError(
+            "trend must be either 'linear', 'logistic' or a BaseEffect instance."
+        )
 
     def _fit_effects(
         self, X: Union[None, pd.DataFrame], y: Optional[pd.DataFrame] = None
@@ -1081,131 +1068,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
         self.exogenous_effects_ = fitted_effects_list_
 
-    def _transform_effects(self, X: pd.DataFrame, fh: pd.Index) -> OrderedDict:
-        """
-        Get exogenous data array.
-
-        Parameters
-        ----------
-        X : pd.DataFrame
-            Input data.
-        fh : pd.Index
-            Forecasting horizon as an index.
-
-        Returns
-        -------
-        dict
-            Dictionary of exogenous data arrays.
-        """
-        out = OrderedDict()
-        for effect_name, effect, columns in self.exogenous_effects_:
-            # If no columns are found, skip
-            if effect.should_skip_predict:
-                continue
-
-            data: Dict[str, jnp.ndarray] = effect.transform(X[columns], fh=fh)
-            out[effect_name] = data
-
-        return out
-
-    @property
-    def non_skipped_exogenous_effect(self) -> dict[str, BaseEffect]:
-        """
-        Return exogenous effect dictionary.
-
-        Returns
-        -------
-        dict
-            Dictionary of exogenous effects.
-        """
-        return {
-            effect_name: effect
-            for effect_name, effect, _ in self.exogenous_effects_
-            if not effect.should_skip_predict
-        }
-
-    def _get_trend_model(self):
-        """
-        Return the trend model based on the specified trend parameter.
-
-        Returns
-        -------
-        BaseEffect
-            The trend model based on the specified trend parameter.
-
-        Raises
-        ------
-        ValueError
-            If the trend parameter is not one of 'linear', 'logistic', 'flat'
-            or a BaseEffect instance.
-        """
-        if isinstance(self.trend, str):
-            deprecation_warning(
-                "trend (str)",
-                "0.5.0",
-                "Pass a BaseEffect instance instead.",
-            )
-        # Changepoints and trend
-        if self.trend == "linear":
-            return PiecewiseLinearTrend(
-                changepoint_interval=self.changepoint_interval,
-                changepoint_range=self.changepoint_range,
-                changepoint_prior_scale=self.changepoint_prior_scale,
-                offset_prior_scale=self.offset_prior_scale,
-            )
-
-        elif self.trend == "linear_raw":
-            return PiecewiseLinearTrend(
-                changepoint_interval=self.changepoint_interval,
-                changepoint_range=self.changepoint_range,
-                changepoint_prior_scale=self.changepoint_prior_scale,
-                offset_prior_scale=self.offset_prior_scale,
-                remove_seasonality_before_suggesting_initial_vals=False,
-            )
-
-        elif self.trend == "logistic":
-            return PiecewiseLogisticTrend(
-                changepoint_interval=self.changepoint_interval,
-                changepoint_range=self.changepoint_range,
-                changepoint_prior_scale=self.changepoint_prior_scale,
-                offset_prior_scale=self.offset_prior_scale,
-                capacity_prior=dist.TransformedDistribution(
-                    dist.HalfNormal(self.capacity_prior_scale),
-                    dist.transforms.AffineTransform(
-                        loc=self.capacity_prior_loc, scale=1
-                    ),
-                ),
-            )
-        elif self.trend == "flat":
-            return FlatTrend(changepoint_prior_scale=self.changepoint_prior_scale)
-
-        elif isinstance(self.trend, BaseEffect):
-            return self.trend
-
-        raise ValueError(
-            "trend must be either 'linear', 'logistic' or a BaseEffect instance."
-        )
-
-    def _validate_hyperparams(self):
-        """Validate the hyperparameters."""
-        if self.changepoint_interval <= 0:
-            raise ValueError("changepoint_interval must be greater than 0.")
-        if self.changepoint_prior_scale <= 0:
-            raise ValueError("changepoint_prior_scale must be greater than 0.")
-        if self.capacity_prior_scale <= 0:
-            raise ValueError("capacity_prior_scale must be greater than 0.")
-        if self.capacity_prior_loc <= 0:
-            raise ValueError("capacity_prior_loc must be greater than 0.")
-        if self.offset_prior_scale <= 0:
-            raise ValueError("offset_prior_scale must be greater than 0.")
-        if self.trend not in [
-            "linear",
-            "linear_raw",
-            "logistic",
-            "flat",
-        ] and not isinstance(self.trend, BaseEffect):
-            raise ValueError('trend must be either "linear" or "logistic".')
-
     def _match_columns(
         self, columns: Union[pd.Index, List[str]], regex: Union[str, None]
     ) -> pd.Index:
@@ -1278,3 +1140,141 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
             return new_obj.set_params(inference_engine=other)
 
         raise ValueError("Invalid type for right shift operator")
+
+    @property
+    def non_skipped_exogenous_effect(self) -> dict[str, BaseEffect]:
+        """
+        Return exogenous effect dictionary.
+
+        Returns
+        -------
+        dict
+            Dictionary of exogenous effects.
+        """
+        return {
+            effect_name: effect
+            for effect_name, effect, _ in self.exogenous_effects_
+            if not effect.should_skip_predict
+        }
+
+    @property
+    def _exogenous_effects(self):
+        """Return exogenous effects.
+
+        This property is for compatibility with _HeterogenousMetaEstimator.
+        """
+        if self.exogenous_effects is None:
+            return []
+        return [(name, effect) for name, effect, _ in self.exogenous_effects]
+
+    @_exogenous_effects.setter
+    def _exogenous_effects(self, value):
+        """Set exogenous effects.
+
+        This property is for compatibility with _HeterogenousMetaEstimator.
+        """
+        # Ensure that user is passing list of (name, effect) or
+        # (name, effect, regex) tuples
+        assert len(value[0]) in [2, 3], "Invalid value for exogenous_effects"
+        len_values = np.all([len(x) == len(value[0]) for x in value])
+        assert len_values, "All tuples must have the same length"
+
+        self.exogenous_effects = [
+            (name, effect, regex)
+            for ((name, effect), (_, _, regex)) in zip(value, self.exogenous_effects)
+        ]
+
+    def __init__(
+        self,
+        trend: Union[BaseEffect, str] = "linear",
+        changepoint_interval: int = 25,
+        changepoint_range: Union[float, int] = 0.8,
+        changepoint_prior_scale: float = 0.001,
+        offset_prior_scale: float = 0.1,
+        capacity_prior_scale=0.2,
+        capacity_prior_loc=1.1,
+        exogenous_effects: Optional[List[BaseEffect]] = None,
+        default_effect: Optional[BaseEffect] = None,
+        rng_key: jax.typing.ArrayLike = None,
+        inference_method: str = "map",
+        mcmc_samples: int = 2000,
+        mcmc_warmup: int = 200,
+        mcmc_chains: int = 4,
+        optimizer_steps: int = 100_000,
+        optimizer_name: str = "Adam",
+        optimizer_kwargs: Optional[dict] = None,
+        inference_engine: Optional[BaseInferenceEngine] = None,
+        scale=None,
+    ):
+
+        # Trend related hyperparams
+        self.trend = trend
+        self.changepoint_interval = changepoint_interval
+        self.changepoint_range = changepoint_range
+        self.changepoint_prior_scale = changepoint_prior_scale
+        self.offset_prior_scale = offset_prior_scale
+        self.capacity_prior_scale = capacity_prior_scale
+        self.capacity_prior_loc = capacity_prior_loc
+
+        # Exogenous variables related hyperparams
+        self.exogenous_effects = exogenous_effects
+        self.default_effect = default_effect
+        super().__init__(
+            rng_key=rng_key,
+            inference_method=inference_method,
+            mcmc_samples=mcmc_samples,
+            mcmc_warmup=mcmc_warmup,
+            mcmc_chains=mcmc_chains,
+            optimizer_steps=optimizer_steps,
+            optimizer_name=optimizer_name,
+            optimizer_kwargs=optimizer_kwargs,
+            scale=scale,
+            inference_engine=inference_engine,
+        )
+
+    def _transform_effects(self, X: pd.DataFrame, fh: pd.Index) -> OrderedDict:
+        """
+        Get exogenous data array.
+
+        Parameters
+        ----------
+        X : pd.DataFrame
+            Input data.
+        fh : pd.Index
+            Forecasting horizon as an index.
+
+        Returns
+        -------
+        dict
+            Dictionary of exogenous data arrays.
+        """
+        out = OrderedDict()
+        for effect_name, effect, columns in self.exogenous_effects_:
+            # If no columns are found, skip
+            if effect.should_skip_predict:
+                continue
+
+            data: Dict[str, jnp.ndarray] = effect.transform(X[columns], fh=fh)
+            out[effect_name] = data
+
+        return out
+
+    def _validate_hyperparams(self):
+        """Validate the hyperparameters."""
+        if self.changepoint_interval <= 0:
+            raise ValueError("changepoint_interval must be greater than 0.")
+        if self.changepoint_prior_scale <= 0:
+            raise ValueError("changepoint_prior_scale must be greater than 0.")
+        if self.capacity_prior_scale <= 0:
+            raise ValueError("capacity_prior_scale must be greater than 0.")
+        if self.capacity_prior_loc <= 0:
+            raise ValueError("capacity_prior_loc must be greater than 0.")
+        if self.offset_prior_scale <= 0:
+            raise ValueError("offset_prior_scale must be greater than 0.")
+        if self.trend not in [
+            "linear",
+            "linear_raw",
+            "logistic",
+            "flat",
+        ] and not isinstance(self.trend, BaseEffect):
+            raise ValueError('trend must be either "linear" or "logistic".')
