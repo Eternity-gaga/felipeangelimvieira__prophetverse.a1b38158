@@ -1227,7 +1227,7 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
             Indicates the abscence of required regex pattern.
         """
         if isinstance(columns, List):
-            columns = pd.Index(columns)
+            pass
 
         if regex is None:
             return []
