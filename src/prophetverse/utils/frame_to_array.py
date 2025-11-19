@@ -77,7 +77,7 @@ def series_to_tensor(y: pd.DataFrame) -> jnp.ndarray:
     return jnp.array(array)
 
 
-def series_to_tensor_or_array(y: pd.DataFrame) -> jnp.ndarray:
+def series_to_tensor_or_array(y: pd.DataFrame) ->jnp.ndarray:
     """
     Convert hierarchical (univariate) to three (two) dimensional JAX tensor.
 
