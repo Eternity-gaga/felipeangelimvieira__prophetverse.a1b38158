@@ -76,11 +76,8 @@ class MyEffectName(BaseEffect):
         array = series_to_tensor_or_array(X)
         return array
 
-    def predict(
-        self,
-        data: Dict,
-        predicted_effects: Dict[str, jnp.ndarray],
-    ) -> jnp.ndarray:
+    def predict(self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]
+        ) ->jnp.ndarray:
         """Apply and return the effect values.
 
         Parameters
@@ -98,11 +95,13 @@ class MyEffectName(BaseEffect):
             multivariate timeseries, where T is the number of timepoints and N is the
             number of series.
         """
-        # Get the trend
-        # (T, 1) shaped array for univariate timeseries
-        # (N, T, 1) shaped array for multivariate timeseries, where N is the number of
-        # series
-        # trend: jnp.ndarray = predicted_effects["trend"]
-        # Or user predicted_effects.get("trend") to return None if the trend is
-        # not found
-        raise NotImplementedError("Subclasses must implement _predict()")
+        # Apply the effect using the parameters
+        effect = self.param1 * data + self.param2
+    
+        # Ensure the output has the correct shape (T,1) or (N,T,1)
+        if effect.ndim == 1:
+            effect = effect[:, None]
+        elif effect.ndim == 2 and effect.shape[-1] != 1:
+            effect = effect[..., None]
+        
+        return effect
