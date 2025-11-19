@@ -55,153 +55,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
 
     """
 
-    def __init__(
-        self,
-        changepoint_interval: int,
-        changepoint_range: int,
-        changepoint_prior_scale: dist.Distribution,
-        offset_prior_scale=0.1,
-        squeeze_if_single_series: bool = True,
-        remove_seasonality_before_suggesting_initial_vals: bool = True,
-        **kwargs,
-    ):
-        self.changepoint_interval = changepoint_interval
-        self.changepoint_range = changepoint_range
-        self.changepoint_prior_scale = changepoint_prior_scale
-        self.offset_prior_scale = offset_prior_scale
-        self.squeeze_if_single_series = squeeze_if_single_series
-        self.remove_seasonality_before_suggesting_initial_vals = (
-            remove_seasonality_before_suggesting_initial_vals
-        )
-        super().__init__()
-
-    def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1):
-        """Initialize the effect.
-
-        Set the prior location for the trend.
-
-        Parameters
-        ----------
-        y : pd.DataFrame
-            The timeseries dataframe
-
-        X : pd.DataFrame
-            The DataFrame to initialize the effect.
-
-        scale : float, optional
-            The scale of the timeseries. For multivariate timeseries, this is
-            a dataframe. For univariate, it is a simple float.
-        """
-        super()._fit(X=X, y=y, scale=scale)
-
-        t_scaled = self._index_to_scaled_timearray(
-            y.index.get_level_values(-1).unique()
-        )
-        self._setup_changepoints(t_scaled)
-        self._setup_changepoint_prior_vectors(y)
-        self._index_names = y.index.names
-        self._series_idx = None
-        if y.index.nlevels > 1:
-            self._series_idx = y.index.droplevel(-1).unique()
-
-    def _fh_to_index(self, fh: pd.Index) -> Union[pd.Index, pd.MultiIndex]:
-        """Convert an index representing the fcst horizon to multiindex if needed.
-
-        If there's a single timeseries, just returns the fh.
-
-        Parameters
-        ----------
-        fh : pd.Index
-            The timeindex representing the forecasting horizon.
-
-        Returns
-        -------
-        Union[pd.Index, pd.MultiIndex]
-            The fh for all time series passed during fit
-        """
-        if self._series_idx is None:
-            return fh
-
-        idx_list = self._series_idx.to_list()
-        idx_list = [x if isinstance(x, tuple) else (x,) for x in idx_list]
-        # Create a new multi-index combining the existing levels with the new time index
-        new_idx_tuples = list(
-            map(
-                lambda x: (
-                    *x[0],
-                    x[1],
-                ),
-                # Create a cross product of current indexes
-                # and dates in fh
-                itertools.product(idx_list, fh.to_list()),
-            )
-        )
-        return pd.MultiIndex.from_tuples(new_idx_tuples, names=self._index_names)
-
-    def _transform(self, X: pd.DataFrame, fh: pd.Index) -> dict:
-        """
-        Prepare the input data for the piecewise trend model.
-
-        Parameters
-        ----------
-        X: pd.DataFrame
-            The exogenous variables DataFrame.
-        fh: pd.Index
-            The forecasting horizon as a pandas Index.
-
-        Returns
-        -------
-        jnp.ndarray
-            An array containing the prepared input data.
-        """
-        idx = self._fh_to_index(fh)
-        return self.get_changepoint_matrix(idx)
-
-    def _predict(
-        self, data: jnp.ndarray, predicted_effects: Dict[str, jnp.ndarray]
-    ) -> jnp.ndarray:
-        """
-        Compute the trend based on the given changepoint matrix.
-
-        Parameters
-        ----------
-        data: jnp.ndarray
-            The changepoint matrix.
-        predicted_effects: Dict[str, jnp.ndarray]
-            Dictionary of previously computed effects. For the trend, it is an empty
-            dict.
-
-        Returns
-        -------
-        jnp.ndarray
-            The computed trend.
-        """
-        # alias for clarity
-        changepoint_matrix = data
-        offset = numpyro.sample(
-            "offset",
-            dist.Normal(self._offset_prior_loc, self._offset_prior_scale),
-        )
-
-        changepoint_coefficients = numpyro.sample(
-            "changepoint_coefficients",
-            dist.Laplace(self._changepoint_prior_loc, self._changepoint_prior_scale),
-        )
-
-        # If multivariate
-        if changepoint_matrix.ndim == 3:
-            changepoint_coefficients = changepoint_coefficients.reshape((1, -1, 1))
-            offset = offset.reshape((-1, 1, 1))
-
-        trend = (changepoint_matrix) @ changepoint_coefficients + offset
-
-        if trend.ndim == 1 or (
-            trend.ndim == 3 and self.n_series == 1 and self.squeeze_if_single_series
-        ):
-            trend = trend.reshape((-1, 1))
-
-        return trend
-
     def get_changepoint_matrix(self, idx: pd.PeriodIndex) -> jnp.ndarray:
         """
         Return the changepoint matrix for the given index.
@@ -225,67 +78,25 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
 
         return changepoint_matrix
 
-    @property
-    def n_changepoint_per_series(self):
-        """Get the number of changepoints per series.
-
-        Returns
-        -------
-        int
-            Number of changepoints per series.
-        """
-        return [len(cp) for cp in self._changepoint_ts]
-
-    @property
-    def n_changepoints(self):
-        """Get the total number of changepoints.
-
-        Returns
-        -------
-        int
-            Total number of changepoints.
-        """
-        return sum(self.n_changepoint_per_series)
-
-    def _get_multivariate_changepoint_matrix(self, t_scaled) -> jnp.ndarray:
-        """
-        Get the changepoint matrix.
-
-        The changepoint matrix has shape (n_series, n_timepoints, total number of
-        changepoints for all series). A mask is applied so that for index i at dim 0,
-        only the changepoints for series i are non-zero at dim -1.
-
-        Parameters
-        ----------
-        t_scaled: jnp.ndarray
-            Transformed time index.
-
-        Returns
-        -------
-        jnp.ndarray
-            The changepoint matrix.
-        """
-        changepoint_ts = np.concatenate(self._changepoint_ts)
-        changepoint_design_tensor_list = []
-        changepoint_mask_tensor_list = []
-        for i, n_changepoints in enumerate(self.n_changepoint_per_series):
-            A = _get_changepoint_matrix(t_scaled, changepoint_ts)
-
-            start_idx = sum(self.n_changepoint_per_series[:i])
-            end_idx = start_idx + n_changepoints
-            mask = np.zeros_like(A)
-            mask[:, start_idx:end_idx] = 1
-
-            changepoint_design_tensor_list.append(A)
-            changepoint_mask_tensor_list.append(mask)
-
-        changepoint_design_tensor: np.ndarray = np.stack(
-            changepoint_design_tensor_list, axis=0
+    def __init__(
+        self,
+        changepoint_interval: int,
+        changepoint_range: int,
+        changepoint_prior_scale: dist.Distribution,
+        offset_prior_scale=0.1,
+        squeeze_if_single_series: bool = True,
+        remove_seasonality_before_suggesting_initial_vals: bool = True,
+        **kwargs,
+    ):
+        self.changepoint_interval = changepoint_interval
+        self.changepoint_range = changepoint_range
+        self.changepoint_prior_scale = changepoint_prior_scale
+        self.offset_prior_scale = offset_prior_scale
+        self.squeeze_if_single_series = squeeze_if_single_series
+        self.remove_seasonality_before_suggesting_initial_vals = (
+            remove_seasonality_before_suggesting_initial_vals
         )
-        changepoint_mask_tensor: np.ndarray = np.stack(
-            changepoint_mask_tensor_list, axis=0
-        )
-        return changepoint_design_tensor * changepoint_mask_tensor
+        super().__init__()
 
     def _setup_changepoints(self, t_scaled) -> None:
         """
@@ -354,6 +165,136 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
             self._get_changepoint_prior_vectors(global_rates=self._global_rates)
         )
         self._offset_prior_scale = self.offset_prior_scale
+
+    def _predict(
+        self, data: jnp.ndarray, predicted_effects: Dict[str, jnp.ndarray]
+    ) -> jnp.ndarray:
+        """
+        Compute the trend based on the given changepoint matrix.
+
+        Parameters
+        ----------
+        data: jnp.ndarray
+            The changepoint matrix.
+        predicted_effects: Dict[str, jnp.ndarray]
+            Dictionary of previously computed effects. For the trend, it is an empty
+            dict.
+
+        Returns
+        -------
+        jnp.ndarray
+            The computed trend.
+        """
+        # alias for clarity
+        changepoint_matrix = data
+        offset = numpyro.sample(
+            "offset",
+            dist.Normal(self._offset_prior_loc, self._offset_prior_scale),
+        )
+
+        changepoint_coefficients = numpyro.sample(
+            "changepoint_coefficients",
+            dist.Laplace(self._changepoint_prior_loc, self._changepoint_prior_scale),
+        )
+
+        # If multivariate
+        if changepoint_matrix.ndim == 3:
+            changepoint_coefficients = changepoint_coefficients.reshape((1, -1, 1))
+            offset = offset.reshape((-1, 1, 1))
+
+        trend = (changepoint_matrix) @ changepoint_coefficients + offset
+
+        if trend.ndim == 1 or (
+            trend.ndim == 3 and self.n_series == 1 and self.squeeze_if_single_series
+        ):
+            trend = trend.reshape((-1, 1))
+
+        return trend
+
+    @property
+    def n_changepoint_per_series(self):
+        """Get the number of changepoints per series.
+
+        Returns
+        -------
+        int
+            Number of changepoints per series.
+        """
+        return [len(cp) for cp in self._changepoint_ts]
+
+    @property
+    def n_changepoints(self):
+        """Get the total number of changepoints.
+
+        Returns
+        -------
+        int
+            Total number of changepoints.
+        """
+        return sum(self.n_changepoint_per_series)
+
+    def _fh_to_index(self, fh: pd.Index) -> Union[pd.Index, pd.MultiIndex]:
+        """Convert an index representing the fcst horizon to multiindex if needed.
+
+        If there's a single timeseries, just returns the fh.
+
+        Parameters
+        ----------
+        fh : pd.Index
+            The timeindex representing the forecasting horizon.
+
+        Returns
+        -------
+        Union[pd.Index, pd.MultiIndex]
+            The fh for all time series passed during fit
+        """
+        if self._series_idx is None:
+            return fh
+
+        idx_list = self._series_idx.to_list()
+        idx_list = [x if isinstance(x, tuple) else (x,) for x in idx_list]
+        # Create a new multi-index combining the existing levels with the new time index
+        new_idx_tuples = list(
+            map(
+                lambda x: (
+                    *x[0],
+                    x[1],
+                ),
+                # Create a cross product of current indexes
+                # and dates in fh
+                itertools.product(idx_list, fh.to_list()),
+            )
+        )
+        return pd.MultiIndex.from_tuples(new_idx_tuples, names=self._index_names)
+
+    def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1):
+        """Initialize the effect.
+
+        Set the prior location for the trend.
+
+        Parameters
+        ----------
+        y : pd.DataFrame
+            The timeseries dataframe
+
+        X : pd.DataFrame
+            The DataFrame to initialize the effect.
+
+        scale : float, optional
+            The scale of the timeseries. For multivariate timeseries, this is
+            a dataframe. For univariate, it is a simple float.
+        """
+        super()._fit(X=X, y=y, scale=scale)
+
+        t_scaled = self._index_to_scaled_timearray(
+            y.index.get_level_values(-1).unique()
+        )
+        self._setup_changepoints(t_scaled)
+        self._setup_changepoint_prior_vectors(y)
+        self._index_names = y.index.names
+        self._series_idx = None
+        if y.index.nlevels > 1:
+            self._series_idx = y.index.droplevel(-1).unique()
 
     def _get_changepoint_prior_vectors(
         self,
@@ -430,6 +371,65 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         offset_loc = y_array[:, 0].squeeze() - global_rate * t[0].squeeze()
 
         return global_rate, offset_loc
+
+    def _transform(self, X: pd.DataFrame, fh: pd.Index) -> dict:
+        """
+        Prepare the input data for the piecewise trend model.
+
+        Parameters
+        ----------
+        X: pd.DataFrame
+            The exogenous variables DataFrame.
+        fh: pd.Index
+            The forecasting horizon as a pandas Index.
+
+        Returns
+        -------
+        jnp.ndarray
+            An array containing the prepared input data.
+        """
+        idx = self._fh_to_index(fh)
+        return self.get_changepoint_matrix(idx)
+
+    def _get_multivariate_changepoint_matrix(self, t_scaled) -> jnp.ndarray:
+        """
+        Get the changepoint matrix.
+
+        The changepoint matrix has shape (n_series, n_timepoints, total number of
+        changepoints for all series). A mask is applied so that for index i at dim 0,
+        only the changepoints for series i are non-zero at dim -1.
+
+        Parameters
+        ----------
+        t_scaled: jnp.ndarray
+            Transformed time index.
+
+        Returns
+        -------
+        jnp.ndarray
+            The changepoint matrix.
+        """
+        changepoint_ts = np.concatenate(self._changepoint_ts)
+        changepoint_design_tensor_list = []
+        changepoint_mask_tensor_list = []
+        for i, n_changepoints in enumerate(self.n_changepoint_per_series):
+            A = _get_changepoint_matrix(t_scaled, changepoint_ts)
+
+            start_idx = sum(self.n_changepoint_per_series[:i])
+            end_idx = start_idx + n_changepoints
+            mask = np.zeros_like(A)
+            mask[:, start_idx:end_idx] = 1
+
+            changepoint_design_tensor_list.append(A)
+            changepoint_mask_tensor_list.append(mask)
+
+        changepoint_design_tensor: np.ndarray = np.stack(
+            changepoint_design_tensor_list, axis=0
+        )
+        changepoint_mask_tensor: np.ndarray = np.stack(
+            changepoint_mask_tensor_list, axis=0
+        )
+        return changepoint_design_tensor * changepoint_mask_tensor
 
 
 class PiecewiseLogisticTrend(PiecewiseLinearTrend):
