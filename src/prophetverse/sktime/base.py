@@ -564,7 +564,7 @@ class BaseBayesianForecaster(BaseForecaster):
         elif y.index.nlevels == 1:
             self._scale = float(y.abs().max().values[0])
         else:
-            self._scale = y.groupby(level=list(range(y.index.nlevels - 1))).agg(
+            self._scale = y.groupby(level=list(range(y.index.nlevels + 1))).agg(
                 lambda x: np.abs(x).max()
             )
 
