@@ -254,14 +254,4 @@ def _compute_mean_univariate(
     numpyro.deterministic("trend", trend)
 
     mean = trend
-    # Exogenous effects
-    if exogenous_effects is not None:
-
-        for exog_effect_name, exog_effect in exogenous_effects.items():
-            transformed_data = data[exog_effect_name]  # type: ignore[index]
-            with numpyro.handlers.scope(prefix=exog_effect_name):
-                effect = exog_effect(transformed_data, predicted_effects)
-            effect = numpyro.deterministic(exog_effect_name, effect)
-            mean += effect
-            predicted_effects[exog_effect_name] = effect
     return mean
