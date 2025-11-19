@@ -40,7 +40,7 @@ class FlatTrend(TrendEffectMixin, BaseEffect):
         """
         self.changepoint_prior_loc = y.mean().values
 
-    def _transform(self, X: pd.DataFrame, fh: pd.Index) -> dict:
+    def _transform(self, X: pd.DataFrame, fh: pd.Index) ->dict:
         """Prepare input data (a constant factor in this case).
 
         Parameters
@@ -53,8 +53,7 @@ class FlatTrend(TrendEffectMixin, BaseEffect):
         dict
             dictionary containing the input data for the trend model
         """
-        idx = X.index
-        return jnp.ones((len(idx), 1))
+        return {"constant_vector": jnp.ones(len(fh), dtype=jnp.float32)}
 
     def _predict(  # type: ignore[override]
         self, data: jnp.ndarray, predicted_effects=None
