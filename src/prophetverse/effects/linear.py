@@ -40,11 +40,8 @@ class LinearEffect(BaseAdditiveOrMultiplicativeEffect):
 
         super().__init__(effect_mode=effect_mode)
 
-    def _predict(
-        self,
-        data: Any,
-        predicted_effects: Optional[Dict[str, jnp.ndarray]] = None,
-    ) -> jnp.ndarray:
+    def _predict(self, data: Any, predicted_effects: Optional[Dict[str, jnp.
+        ndarray]]=None) ->jnp.ndarray:
         """Apply and return the effect values.
 
         Parameters
@@ -62,15 +59,13 @@ class LinearEffect(BaseAdditiveOrMultiplicativeEffect):
             multivariate timeseries, where T is the number of timepoints and N is the
             number of series.
         """
-        n_features = data.shape[-1]
-
-        with numpyro.plate("features_plate", n_features, dim=-1):
-            coefficients = numpyro.sample("coefs", self.prior)
-
-        if coefficients.ndim == 1:
-            coefficients = jnp.expand_dims(coefficients, axis=-1)
-
-        if data.ndim == 3 and coefficients.ndim == 2:
-            coefficients = jnp.expand_dims(coefficients, axis=0)
-
+        if predicted_effects is None:
+            raise ValueError("predicted_effects must be provided for LinearEffect")
+    
+        # Get the coefficients from predicted_effects
+        coefficients = predicted_effects.get("coefficients")
+        if coefficients is None:
+            raise ValueError("predicted_effects must contain 'coefficients' key")
+    
+        # Perform matrix multiplication between data and coefficients
         return matrix_multiplication(data, coefficients)
