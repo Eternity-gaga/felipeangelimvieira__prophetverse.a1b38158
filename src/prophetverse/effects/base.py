@@ -106,7 +106,7 @@ class BaseEffect(BaseObject):
             return True
         return False
 
-    def fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1.0):
+    def fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float=1.0):
         """Initialize the effect.
 
         This method is called during `fit()` of the forecasting model.
@@ -138,19 +138,22 @@ class BaseEffect(BaseObject):
             If the effect does not support multivariate data and the DataFrame has more
             than one level of index.
         """
-        if not self.get_tag("supports_multivariate", False):
-            if X is not None and X.index.nlevels > 1:
-                raise ValueError(
-                    f"The effect {self.__class__.__name__} does not "
-                    + "support multivariate data"
-                )
+        # Check if effect supports multivariate data
+        if not self.get_tag("supports_multivariate", False) and y.shape[1] > 1:
+            raise ValueError(
+                f"{self.__class__.__name__} does not support multivariate data"
+            )
 
-        if X is None or X.empty:
-            self._input_feature_column_names = []
+        # Set input feature columns (using all columns of X for now)
+        if X is not None:
+            self._input_feature_column_names = list(X.columns)
         else:
-            self._input_feature_column_names = X.columns.tolist()
+            self._input_feature_column_names = []
 
-        self._fit(y=y, X=X, scale=scale)
+        # Call subclass-specific initialization
+        self._fit(y, X, scale)
+
+        # Mark as fitted
         self._is_fitted = True
 
     def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1.0):
