@@ -145,7 +145,7 @@ class BaseEffect(BaseObject):
                     + "support multivariate data"
                 )
 
-        if X is None or X.empty:
+        if X.empty or X is None:
             self._input_feature_column_names = []
         else:
             self._input_feature_column_names = X.columns.tolist()
