@@ -1206,9 +1206,8 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         ] and not isinstance(self.trend, BaseEffect):
             raise ValueError('trend must be either "linear" or "logistic".')
 
-    def _match_columns(
-        self, columns: Union[pd.Index, List[str]], regex: Union[str, None]
-    ) -> pd.Index:
+    def _match_columns(self, columns: Union[pd.Index, List[str]], regex: Union[
+        str, None]) ->pd.Index:
         """Match the columns of the DataFrame with the regex pattern.
 
         Parameters
@@ -1226,14 +1225,14 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         ValueError
             Indicates the abscence of required regex pattern.
         """
-        if isinstance(columns, List):
-            columns = pd.Index(columns)
-
         if regex is None:
-            return []
-
-        columns = columns.astype(str)
-        return columns[columns.str.match(regex)]
+            return pd.Index([])
+    
+        if isinstance(columns, list):
+            columns = pd.Index(columns)
+    
+        matches = columns.str.contains(regex)
+        return columns[matches]
 
     def __rshift__(self, other):
         """Right shift operator.
