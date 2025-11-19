@@ -28,7 +28,7 @@ class MyEffectName(BaseEffect):
         self.param1 = param1
         self.param2 = param2
 
-    def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1.0):
+    def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float=1.0):
         """Customize the initialization of the effect.
 
         This method is called by the `fit()` method and can be overridden by
@@ -46,8 +46,9 @@ class MyEffectName(BaseEffect):
             The scale of the timeseries. For multivariate timeseries, this is
             a dataframe. For univariate, it is a simple float.
         """
-        # Do something with X, scale, and other parameters
-        pass
+        self.y_ = y
+        self.X_ = X
+        self.scale_ = scale
 
     def _transform(self, X: pd.DataFrame, fh: pd.Index) -> Any:
         """Prepare input data to be passed to numpyro model.
