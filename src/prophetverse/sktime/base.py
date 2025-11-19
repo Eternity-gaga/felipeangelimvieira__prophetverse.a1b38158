@@ -995,7 +995,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         # Ensure that user is passing list of (name, effect) or
         # (name, effect, regex) tuples
         assert len(value[0]) in [2, 3], "Invalid value for exogenous_effects"
-        len_values = np.all([len(x) == len(value[0]) for x in value])
         assert len_values, "All tuples must have the same length"
 
         self.exogenous_effects = [
