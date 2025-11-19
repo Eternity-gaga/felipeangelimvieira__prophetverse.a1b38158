@@ -319,9 +319,6 @@ class HierarchicalProphet(BaseProphetForecaster):
         )
         fh_as_index = pd.Index(list(fh_dates.to_numpy()))
 
-        if not isinstance(fh, ForecastingHorizon):
-            fh = self._check_fh(fh)
-
         if X is None or X.shape[1] == 0:
             idx = reindex_time_series(self._y, fh_as_index).index
             X = pd.DataFrame(index=idx)
