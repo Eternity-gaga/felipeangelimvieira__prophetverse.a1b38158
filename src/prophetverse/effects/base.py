@@ -220,11 +220,7 @@ class BaseEffect(BaseObject):
         X = X[self.input_feature_column_names]
         return self._transform(X, fh)
 
-    def _transform(
-        self,
-        X: pd.DataFrame,
-        fh: pd.Index,
-    ) -> Any:
+    def _transform(self, X: pd.DataFrame, fh: pd.Index) ->Any:
         """Prepare input data to be passed to numpyro model.
 
         This method receives the Exogenous variables DataFrame and should return a
@@ -247,8 +243,7 @@ class BaseEffect(BaseObject):
             Any object containing the data needed for the effect. The object will be
             passed to `predict` method as `data` argument.
         """
-        array = series_to_tensor_or_array(X)
-        return array
+        return series_to_tensor_or_array(X)
 
     def predict(
         self,
