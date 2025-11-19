@@ -117,30 +117,24 @@ class BaseBayesianForecaster(BaseForecaster):
         BaseInferenceEngine
             The inference engine.
         """
-        deprecation_warning(
-            "inference_method",
-            "0.5.0",
-            "Use the `inference_engine` parameter instead.",
-        )
-
-        if self.inference_method == "map":
-            optimizer = self._optimizer()
-
-            return MAPInferenceEngine(
-                optimizer=optimizer,
-                num_steps=self.optimizer_steps,
-                rng_key=self.rng_key,
-            )
-        elif self.inference_method == "mcmc":
+        if self.inference_method == "mcmc":
             return MCMCInferenceEngine(
                 num_samples=self.mcmc_samples,
                 num_warmup=self.mcmc_warmup,
                 num_chains=self.mcmc_chains,
                 rng_key=self.rng_key,
-                dense_mass=False,
+            )
+        elif self.inference_method == "map":
+            return MAPInferenceEngine(
+                optimizer=self._optimizer(),
+                num_steps=self.optimizer_steps,
+                rng_key=self.rng_key,
             )
         else:
-            raise ValueError(f"Unknown method {self.inference_method}")
+            raise ValueError(
+                f"Invalid inference_method: {self.inference_method}. "
+                "Must be either 'mcmc' or 'map'"
+            )
 
     @property
     def _likelihood_is_discrete(self):
