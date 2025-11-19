@@ -21,9 +21,9 @@ class FlatTrend(TrendEffectMixin, BaseEffect):
         The scale of the prior distribution on the trend changepoints. Defaults to 0.1.
     """
 
-    def __init__(self, changepoint_prior_scale: float = 0.1) -> None:
+    def __init__(self, changepoint_prior_scale: float=0.1) ->None:
+        """TODO: Implement this function"""
         self.changepoint_prior_scale = changepoint_prior_scale
-        super().__init__()
 
     def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1):
         """Initialize the effect.
