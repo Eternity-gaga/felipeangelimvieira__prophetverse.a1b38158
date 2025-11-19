@@ -100,10 +100,6 @@ class BaseEffect(BaseObject):
         bool
             If the effect should be skipped by the forecaster.
         """
-        if not self._input_feature_column_names and self.get_tag(
-            "skip_predict_if_no_match", True
-        ):
-            return True
         return False
 
     def fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1.0):
