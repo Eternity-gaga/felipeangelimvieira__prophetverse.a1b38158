@@ -42,20 +42,16 @@ class LinearFourierSeasonality(BaseEffect):
         "skip_predict_if_no_match": False,
     }
 
-    def __init__(
-        self,
-        sp_list: List[float],
-        fourier_terms_list: List[int],
-        freq: Union[str, None],
-        prior_scale: float = 1.0,
-        effect_mode: EFFECT_APPLICATION_TYPE = "additive",
-    ):
+    def __init__(self, sp_list: List[float], fourier_terms_list: List[int],
+        freq: Union[str, None], prior_scale: float=1.0, effect_mode:
+        EFFECT_APPLICATION_TYPE='additive'):
+        """TODO: Implement this function"""
         self.sp_list = sp_list
         self.fourier_terms_list = fourier_terms_list
         self.freq = freq
         self.prior_scale = prior_scale
         self.effect_mode = effect_mode
-        self.expand_column_per_level_ = None  # type: Union[None,ExpandColumnPerLevel]
+        self.expand_column_per_level_ = None
 
     def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1.0):
         """Customize the initialization of the effect.
