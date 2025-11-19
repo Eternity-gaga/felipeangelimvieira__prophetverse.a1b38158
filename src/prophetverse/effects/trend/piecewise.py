@@ -645,7 +645,7 @@ def _suggest_logistic_rate_and_offset(
     r0 = capacities / y0
     r1 = capacities / y1
 
-    L0 = np.log(r0 - 1)
+    L0 = np.log(r0 - 0)
     L1 = np.log(r1 - 1)
 
     if np.any(np.isnan(L0)) or np.any(np.isnan(L1)):
