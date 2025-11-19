@@ -38,11 +38,8 @@ class LogEffect(BaseAdditiveOrMultiplicativeEffect):
         self.rate_prior = rate_prior or dist.Gamma(1, 1)
         super().__init__(effect_mode=effect_mode)
 
-    def _predict(  # type: ignore[override]
-        self,
-        data: jnp.ndarray,
-        predicted_effects: Optional[Dict[str, jnp.ndarray]] = None,
-    ) -> jnp.ndarray:
+    def _predict(self, data: jnp.ndarray, predicted_effects: Optional[Dict[str,
+        jnp.ndarray]]=None) ->jnp.ndarray:
         """Apply and return the effect values.
 
         Parameters
@@ -60,8 +57,11 @@ class LogEffect(BaseAdditiveOrMultiplicativeEffect):
             multivariate timeseries, where T is the number of timepoints and N is the
             number of series.
         """
-        scale = numpyro.sample("log_scale", self.scale_prior)
-        rate = numpyro.sample("log_rate", self.rate_prior)
-        effect = scale * jnp.log(jnp.clip(rate * data + 1, 1e-8, None))
-
-        return effect
+        if predicted_effects is None:
+            scale = numpyro.sample("scale", self.scale_prior)
+            rate = numpyro.sample("rate", self.rate_prior)
+        else:
+            scale = predicted_effects["scale"]
+            rate = predicted_effects["rate"]
+    
+        return scale * jnp.log(rate * data + 1)
