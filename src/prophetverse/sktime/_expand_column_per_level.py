@@ -100,6 +100,17 @@ class ExpandColumnPerLevel(BaseTransformer):
         return f"{column}_dup_{'-'.join(identifier)}"
 
     def transform(self, X: pd.DataFrame, y: Optional[pd.DataFrame] = None):
+        X_original = X.copy()
+        for identifier in series_identifiers:
+
+            for column in matched_columns:
+                self.new_columns_[get_col_name(column, identifier)] = column
+                X.loc[identifier, get_col_name(column, identifier)] = X_original.loc[
+                    identifier, column
+                ].values.flatten()
+                X[get_col_name(column, identifier)] = X[
+                    get_col_name(column, identifier)
+                ].fillna(0)
         """
         Transform the input data by expanding the columns.
 
@@ -115,13 +126,6 @@ class ExpandColumnPerLevel(BaseTransformer):
         X_transformed : pd.DataFrame
             The transformed data with expanded columns.
         """
-        if self.skip_transform_:
-            return X
-
-        if not isinstance(X.index, pd.MultiIndex):
-            raise ValueError("Input must have a multi-level index")
-        X_original = X.copy()
-        X = X.copy()
 
         matched_columns = self.matched_columns_
 
@@ -130,24 +134,20 @@ class ExpandColumnPerLevel(BaseTransformer):
             idx if isinstance(idx, tuple) else (idx,)
             for idx in X.index.droplevel(-1).unique()
         ]
+        if self.skip_transform_:
+            return X
 
-        def get_col_name(column, identifier):
-            return f"{column}_dup_{'-'.join(identifier)}"
+        return X.drop(columns=matched_columns)
+        X = X.copy()
 
         for match in matched_columns:
             for identifier in series_identifiers:
                 X[get_col_name(match, identifier)] = np.float64(0)
 
+        def get_col_name(column, identifier):
+            return f"{column}_dup_{'-'.join(identifier)}"
+
+        if not isinstance(X.index, pd.MultiIndex):
+            raise ValueError("Input must have a multi-level index")
+
         self.new_columns_ = {}
-        for identifier in series_identifiers:
-
-            for column in matched_columns:
-                self.new_columns_[get_col_name(column, identifier)] = column
-                X.loc[identifier, get_col_name(column, identifier)] = X_original.loc[
-                    identifier, column
-                ].values.flatten()
-                X[get_col_name(column, identifier)] = X[
-                    get_col_name(column, identifier)
-                ].fillna(0)
-
-        return X.drop(columns=matched_columns)
