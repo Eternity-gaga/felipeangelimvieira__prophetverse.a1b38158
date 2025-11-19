@@ -18,7 +18,7 @@ __all__ = [
 ]
 
 
-def convert_index_to_days_since_epoch(idx: pd.Index) -> np.array:
+def convert_index_to_days_since_epoch(idx: pd.Index) ->np.array:
     """
     Convert a pandas Index to days since epoch.
 
@@ -32,15 +32,8 @@ def convert_index_to_days_since_epoch(idx: pd.Index) -> np.array:
     np.ndarray
         The converted array of days since epoch.
     """
-    t = idx
-
-    if not (isinstance(t, pd.PeriodIndex) or isinstance(t, pd.DatetimeIndex)):
-        return t.values
-
-    if isinstance(t, pd.PeriodIndex):
-        t = t.to_timestamp()
-
-    return t.to_numpy(dtype=np.int64) // NANOSECONDS_TO_SECONDS / (3600 * 24.0)
+    nanoseconds_per_day = 24 * 60 * 60 * NANOSECONDS_TO_SECONDS
+    return (idx.astype('int64') / nanoseconds_per_day).values.astype('float64')
 
 
 def series_to_tensor(y: pd.DataFrame) -> jnp.ndarray:
