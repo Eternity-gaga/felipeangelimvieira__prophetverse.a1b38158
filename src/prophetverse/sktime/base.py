@@ -484,8 +484,20 @@ class BaseBayesianForecaster(BaseForecaster):
             samples_idx = np.arange(data.shape[0])
 
             def _coerce_to_tuple(x):
-                if isinstance(x, tuple):
-                    return x
+                """Convert input to a tuple if it isn't already one.
+    
+                Parameters
+                ----------
+                x : Any
+                    Input to be converted to tuple
+        
+                Returns
+                -------
+                tuple
+                    Input value wrapped in a tuple if it wasn't one already
+                """
+                if isinstance(x, (tuple, list)):
+                    return tuple(x)
                 return (x,)
 
             tuples = [
