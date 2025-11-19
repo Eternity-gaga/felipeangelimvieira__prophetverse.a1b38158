@@ -260,11 +260,11 @@ class Prophetverse(BaseProphetForecaster):
         self.trend_model_ = self._get_trend_model()
 
         if self._likelihood_is_discrete:
+            self.trend_model_.fit(X=X, y=y)
+        else:
             # Scale the data, since _get_fit_data receives
             # a non-scaled y for discrete likelihoods
             self.trend_model_.fit(X=X, y=y / self._scale)
-        else:
-            self.trend_model_.fit(X=X, y=y)
 
         # Exogenous features
 
