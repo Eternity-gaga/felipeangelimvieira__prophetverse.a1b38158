@@ -6,7 +6,7 @@ import pandas as pd
 from sktime.transformations.base import BaseTransformer
 
 
-class ExpandColumnPerLevel(BaseTransformer):
+class ExpandColumnPerLevel():
     """
     Expand columns based on a regular expression pattern per level of a multi-level idx.
 

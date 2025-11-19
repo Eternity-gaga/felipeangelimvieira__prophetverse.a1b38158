@@ -1082,6 +1082,7 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         self.exogenous_effects_ = fitted_effects_list_
 
     def _transform_effects(self, X: pd.DataFrame, fh: pd.Index) -> OrderedDict:
+        out = OrderedDict()
         """
         Get exogenous data array.
 
@@ -1097,7 +1098,8 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         dict
             Dictionary of exogenous data arrays.
         """
-        out = OrderedDict()
+
+        return out
         for effect_name, effect, columns in self.exogenous_effects_:
             # If no columns are found, skip
             if effect.should_skip_predict:
@@ -1105,8 +1107,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
             data: Dict[str, jnp.ndarray] = effect.transform(X[columns], fh=fh)
             out[effect_name] = data
-
-        return out
 
     @property
     def non_skipped_exogenous_effect(self) -> dict[str, BaseEffect]:
