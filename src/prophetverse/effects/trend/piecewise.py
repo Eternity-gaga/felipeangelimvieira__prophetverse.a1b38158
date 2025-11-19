@@ -288,6 +288,11 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         return changepoint_design_tensor * changepoint_mask_tensor
 
     def _setup_changepoints(self, t_scaled) -> None:
+
+        self._changepoint_ts = changepoint_ts
+        changepoint_intervals = _to_list_if_scalar(
+            self.changepoint_interval, self.n_series
+        )
         """
         Set changepoint variables.
 
@@ -303,9 +308,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         -------
             None
         """
-        changepoint_intervals = _to_list_if_scalar(
-            self.changepoint_interval, self.n_series
-        )
         changepoint_ranges = _to_list_if_scalar(self.changepoint_range, self.n_series)
 
         changepoint_ts = []
@@ -327,8 +329,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
                     + f" in the series, changepoint_range is {changepoint_range} and "
                     + f"changepoint_interval is {changepoint_interval}."
                 )
-
-        self._changepoint_ts = changepoint_ts
 
     def _setup_changepoint_prior_vectors(self, y: pd.DataFrame) -> None:
         """
