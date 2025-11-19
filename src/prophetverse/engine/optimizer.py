@@ -75,7 +75,7 @@ class AdamOptimizer(BaseOptimizer):
         self.step_size = step_size
         super().__init__()
 
-    def create_optimizer(self) -> _NumPyroOptim:
+    def create_optimizer(self) ->_NumPyroOptim:
         """
         Create and return a NumPyro Adam optimizer instance.
 
@@ -84,7 +84,13 @@ class AdamOptimizer(BaseOptimizer):
         _NumPyroOptim
             An instance of NumPyro's Adam optimizer.
         """
-        return numpyro.optim.Adam(step_size=self.step_size)
+        opt = optax_to_numpyro(
+            optax.chain(
+                optax.scale_by_adam(),
+                optax.scale(-self.step_size),
+            )
+        )
+        return opt
 
 
 class CosineScheduleAdamOptimizer(BaseOptimizer):
@@ -172,9 +178,8 @@ class _LegacyNumpyroOptimizer(BaseOptimizer):
     This class allows the use of any optimizer available in numpyro.optim by name.
     """
 
-    def __init__(
-        self, optimizer_name: str = "Adam", optimizer_kwargs: Optional[dict] = None
-    ):
+    def __init__(self, optimizer_name: str='Adam', optimizer_kwargs:
+        Optional[dict]=None):
         """
         Initialize the _LegacyNumpyroOptimizer.
 
@@ -186,16 +191,10 @@ class _LegacyNumpyroOptimizer(BaseOptimizer):
             Keyword arguments to pass to the optimizer. Default is None.
         """
         self.optimizer_name = optimizer_name
-        self.optimizer_kwargs = optimizer_kwargs
+        self.optimizer_kwargs = optimizer_kwargs or {}
         super().__init__()
 
-        self._optimizer_kwargs = optimizer_kwargs
-        if self.optimizer_name == "Adam" and optimizer_kwargs is None:
-            self._optimizer_kwargs = {"step_size": 0.001}
-        elif self.optimizer_name != "Adam" and optimizer_kwargs is None:
-            self._optimizer_kwargs = {}
-
-    def create_optimizer(self) -> _NumPyroOptim:
+    def create_optimizer(self) ->_NumPyroOptim:
         """
         Create and return a NumPyro optimizer instance.
 
@@ -209,14 +208,21 @@ class _LegacyNumpyroOptimizer(BaseOptimizer):
         AttributeError
             If the specified optimizer_name is not found in numpyro.optim.
         """
-        return getattr(numpyro.optim, self.optimizer_name)(**self._optimizer_kwargs)
+        try:
+            optimizer_class = getattr(numpyro.optim, self.optimizer_name)
+        except AttributeError as e:
+            raise AttributeError(
+                f"Optimizer {self.optimizer_name} not found in numpyro.optim"
+            ) from e
+            
+        return optimizer_class(**self.optimizer_kwargs)
 
 
 class _OptimizerFromCallable(BaseOptimizer):
     """Temporary class to support legacy optimizer factories."""
 
     def __init__(self, func):
-
+        """TODO: Implement this function"""
         self.func = func
         super().__init__()
 

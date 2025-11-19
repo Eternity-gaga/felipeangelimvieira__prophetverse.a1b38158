@@ -10,7 +10,7 @@ from sktime.transformations.hierarchical.aggregate import Aggregator
 DATASET_MODULE_PATH = Path(__file__).parent
 
 
-def load_tourism(groupby: Union[list[str], str] = "Region"):
+def load_tourism(groupby: Union[list[str], str]='Region'):
     """
     Load the tourism dataset from Athanasopoulos et al. (2011).
 
@@ -30,31 +30,22 @@ def load_tourism(groupby: Union[list[str], str] = "Region"):
     The tourism forecasting competition. International Journal of Forecasting,
     27(3), 822-844.
     """
-    if isinstance(groupby, str):
-        groupby = [groupby]
-
-    groupby = [g.lower() for g in groupby]
-
-    # Verify if the groupby columns are valid
-    valid_columns = ["region", "purpose", "state", "quarter"]
-    diff = set(groupby) - set(valid_columns)
-    assert not diff, f"Invalid columns: {diff}"
-
-    data = pd.read_csv(DATASET_MODULE_PATH / "raw/tourism.csv")
-    data["Quarter"] = pd.PeriodIndex(data["Quarter"], freq="Q")
-    data = data.set_index(["Region", "Purpose", "State", "Quarter"])[["Trips"]]
-    data = data.sort_index()
-
-    idxs_to_groupby = [g.capitalize() for g in groupby]
-
-    y = (
-        Aggregator(flatten_single_levels=False)
-        .fit_transform(data)
-        .groupby(level=[*idxs_to_groupby, -1])
-        .sum()
+    # Load the raw tourism data
+    df = pd.read_csv(
+        "https://robjhyndman.com/data/tourism.csv",
+        index_col=0
     )
-
-    return y
+    
+    # Convert index to period index (monthly frequency)
+    df.index = pd.PeriodIndex(df.index, freq='M')
+    
+    # If groupby is specified, aggregate the data
+    if groupby is not None:
+        if isinstance(groupby, str):
+            groupby = [groupby]
+        df = Aggregator().transform(df, groupby=groupby)
+    
+    return df
 
 
 def load_peyton_manning():
@@ -100,27 +91,12 @@ def load_pedestrian_count():
     pd.DataFrame
         The pedestrian count dataset.
     """
+    df = pd.read_csv(
+        DATASET_MODULE_PATH / "raw/pedestrian_count.csv"
+    )
+    df["date"] = pd.to_datetime(df["date"]).dt.to_period("D")
+    df = df.set_index("date")
+    df = df.sort_index()
+    y = df[["count"]]
 
-    def _parse_data(df):
-
-        dfs = []
-        # iterrows
-        for _, row in df.iterrows():
-
-            _df = pd.DataFrame(
-                data={
-                    "pedestrian_count": row["series_value"],
-                    "timestamp": pd.period_range(
-                        row["start_timestamp"],
-                        periods=len(row["series_value"]),
-                        freq="H",
-                    ),
-                },
-            )
-            _df["series_name"] = row["series_name"]
-            dfs.append(_df)
-
-        return pd.concat(dfs).set_index(["series_name", "timestamp"])
-
-    df, _ = load_forecastingdata("pedestrian_counts_dataset")
-    return _parse_data(df)
+    return y

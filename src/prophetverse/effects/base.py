@@ -215,7 +215,7 @@ class BaseEffect(BaseObject):
         if self.get_tag("filter_indexes_with_forecating_horizon_at_transform", True):
             # Filter when index level -1 is in fh
             if X is not None:
-                X = X.loc[X.index.get_level_values(-1).isin(fh)]
+                pass
 
         X = X[self.input_feature_column_names]
         return self._transform(X, fh)
@@ -273,7 +273,7 @@ class BaseEffect(BaseObject):
             number of series.
         """
         if predicted_effects is None:
-            predicted_effects = {}
+            pass
 
         x = self._predict(data, predicted_effects)
 

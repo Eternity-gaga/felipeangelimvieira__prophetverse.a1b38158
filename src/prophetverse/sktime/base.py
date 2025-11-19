@@ -477,30 +477,6 @@ class BaseBayesianForecaster(BaseForecaster):
 
         fh_as_index = self.fh_to_index(fh)
         dfs = []
-        for site, data in predictive_samples_.items():
-
-            idxs = self.periodindex_to_multiindex(fh_as_index)
-
-            samples_idx = np.arange(data.shape[0])
-
-            def _coerce_to_tuple(x):
-                if isinstance(x, tuple):
-                    return x
-                return (x,)
-
-            tuples = [
-                (sample_i, *_coerce_to_tuple(idx))
-                for sample_i, idx in itertools.product(samples_idx, idxs)
-            ]
-            # Set samples_idx as level 0 of idx
-            idx = pd.MultiIndex.from_tuples(tuples, names=["sample", *idxs.names])
-
-            dfs.append(
-                pd.DataFrame(
-                    data={site: data.flatten()},
-                    index=idx,
-                )
-            )
 
         df = pd.concat(dfs, axis=1)
 
@@ -564,7 +540,7 @@ class BaseBayesianForecaster(BaseForecaster):
         elif y.index.nlevels == 1:
             self._scale = float(y.abs().max().values[0])
         else:
-            self._scale = y.groupby(level=list(range(y.index.nlevels - 1))).agg(
+            self._scale = y.groupby(level=list(range(y.index.nlevels + 1))).agg(
                 lambda x: np.abs(x).max()
             )
 
@@ -602,8 +578,6 @@ class BaseBayesianForecaster(BaseForecaster):
         This method assumes that the scaling factor has already been computed and stored
         in the `_scale` attribute of the class.
         """
-        if self._likelihood_is_discrete:
-            return y
 
         if isinstance(self._scale, float):
             return y / self._scale
@@ -1190,14 +1164,8 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         """Validate the hyperparameters."""
         if self.changepoint_interval <= 0:
             raise ValueError("changepoint_interval must be greater than 0.")
-        if self.changepoint_prior_scale <= 0:
-            raise ValueError("changepoint_prior_scale must be greater than 0.")
         if self.capacity_prior_scale <= 0:
             raise ValueError("capacity_prior_scale must be greater than 0.")
-        if self.capacity_prior_loc <= 0:
-            raise ValueError("capacity_prior_loc must be greater than 0.")
-        if self.offset_prior_scale <= 0:
-            raise ValueError("offset_prior_scale must be greater than 0.")
         if self.trend not in [
             "linear",
             "linear_raw",
