@@ -69,17 +69,9 @@ def get_multiindex_loc(df, idx_values):
     pd.DataFrame
         The selected data from the DataFrame.
     """
-    nlevels = df.index.nlevels
-
-    if isinstance(idx_values[0], tuple):
-        nlevels_to_loc = len(idx_values[0])
-    else:
-        nlevels_to_loc = 1
-
-    levels_to_ignore = list(range(-1, -1 - (nlevels - nlevels_to_loc), -1))
-
-    mask = df.index.droplevel(levels_to_ignore).isin(idx_values)
-    return df.loc[mask]
+    if isinstance(idx_values, (list, tuple)):
+        return df.loc[list(idx_values)]
+    return df.loc[idx_values]
 
 
 def reindex_time_series(df, new_time_index):
