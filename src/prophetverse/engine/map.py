@@ -24,7 +24,7 @@ _DEFAULT_PREDICT_NUM_SAMPLES = 1000
 DEFAULT_PROGRESS_BAR = True
 
 
-class MAPInferenceEngine(BaseInferenceEngine):
+class MAPInferenceEngine():
     """
     Maximum a Posteriori (MAP) Inference Engine.
 
