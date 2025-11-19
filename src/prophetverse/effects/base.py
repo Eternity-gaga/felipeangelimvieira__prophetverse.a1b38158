@@ -332,17 +332,21 @@ class BaseAdditiveOrMultiplicativeEffect(BaseEffect):
         or "multiplicative".
     """
 
-    def __init__(self, effect_mode="additive"):
-
-        self.effect_mode = effect_mode
-
+    def __init__(self, effect_mode='additive'):
+        """Initialize the effect with specified application mode.
+    
+        Parameters
+        ----------
+        effect_mode : str, optional
+            The mode of effect application, either "additive" or "multiplicative".
+            Default is "additive".
+        """
+        super().__init__()
         if effect_mode not in ["additive", "multiplicative"]:
             raise ValueError(
-                f"Invalid effect mode: {effect_mode}. "
-                + "Effect mode must be 'additive' or 'multiplicative'."
+                f"effect_mode must be either 'additive' or 'multiplicative', got {effect_mode}"
             )
-
-        super().__init__()
+        self.effect_mode = effect_mode
 
     def predict(
         self,

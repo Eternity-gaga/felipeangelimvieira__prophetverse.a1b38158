@@ -157,51 +157,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         idx = self._fh_to_index(fh)
         return self.get_changepoint_matrix(idx)
 
-    def _predict(
-        self, data: jnp.ndarray, predicted_effects: Dict[str, jnp.ndarray]
-    ) -> jnp.ndarray:
-        """
-        Compute the trend based on the given changepoint matrix.
-
-        Parameters
-        ----------
-        data: jnp.ndarray
-            The changepoint matrix.
-        predicted_effects: Dict[str, jnp.ndarray]
-            Dictionary of previously computed effects. For the trend, it is an empty
-            dict.
-
-        Returns
-        -------
-        jnp.ndarray
-            The computed trend.
-        """
-        # alias for clarity
-        changepoint_matrix = data
-        offset = numpyro.sample(
-            "offset",
-            dist.Normal(self._offset_prior_loc, self._offset_prior_scale),
-        )
-
-        changepoint_coefficients = numpyro.sample(
-            "changepoint_coefficients",
-            dist.Laplace(self._changepoint_prior_loc, self._changepoint_prior_scale),
-        )
-
-        # If multivariate
-        if changepoint_matrix.ndim == 3:
-            changepoint_coefficients = changepoint_coefficients.reshape((1, -1, 1))
-            offset = offset.reshape((-1, 1, 1))
-
-        trend = (changepoint_matrix) @ changepoint_coefficients + offset
-
-        if trend.ndim == 1 or (
-            trend.ndim == 3 and self.n_series == 1 and self.squeeze_if_single_series
-        ):
-            trend = trend.reshape((-1, 1))
-
-        return trend
-
     def get_changepoint_matrix(self, idx: pd.PeriodIndex) -> jnp.ndarray:
         """
         Return the changepoint matrix for the given index.
@@ -224,17 +179,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
                 changepoint_matrix = changepoint_matrix[0]
 
         return changepoint_matrix
-
-    @property
-    def n_changepoint_per_series(self):
-        """Get the number of changepoints per series.
-
-        Returns
-        -------
-        int
-            Number of changepoints per series.
-        """
-        return [len(cp) for cp in self._changepoint_ts]
 
     @property
     def n_changepoints(self):
