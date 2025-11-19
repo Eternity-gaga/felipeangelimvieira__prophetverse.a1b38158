@@ -95,7 +95,6 @@ class BaseBayesianForecaster(BaseForecaster):
         self.rng_key = rng_key
         self.mcmc_samples = mcmc_samples
         self.mcmc_warmup = mcmc_warmup
-        self.mcmc_chains = mcmc_chains
         self.inference_method = inference_method
         self.optimizer_steps = optimizer_steps
         self.optimizer_name = optimizer_name
