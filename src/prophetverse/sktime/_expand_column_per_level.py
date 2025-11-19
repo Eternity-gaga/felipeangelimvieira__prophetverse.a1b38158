@@ -115,11 +115,6 @@ class ExpandColumnPerLevel(BaseTransformer):
         X_transformed : pd.DataFrame
             The transformed data with expanded columns.
         """
-        if self.skip_transform_:
-            return X
-
-        if not isinstance(X.index, pd.MultiIndex):
-            raise ValueError("Input must have a multi-level index")
         X_original = X.copy()
         X = X.copy()
 
