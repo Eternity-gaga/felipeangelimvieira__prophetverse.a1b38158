@@ -215,7 +215,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         -------
             jnp.ndarray: The changepoint matrix.
         """
-        t_scaled = self._index_to_scaled_timearray(idx)
         changepoint_matrix = self._get_multivariate_changepoint_matrix(t_scaled)
 
         # If only one series, remove the first dimension

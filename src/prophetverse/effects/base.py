@@ -303,11 +303,11 @@ class BaseEffect(BaseObject):
         """
         raise NotImplementedError("Subclasses must implement _predict()")
 
-    def __call__(
-        self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]
-    ) -> jnp.ndarray:
+    def __call__(self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]
+        ) ->jnp.ndarray:
         """Run the processes to calculate effect as a function."""
-        return self.predict(data=data, predicted_effects=predicted_effects)
+        """TODO: Implement this function"""
+        pass
 
 
 class BaseAdditiveOrMultiplicativeEffect(BaseEffect):
