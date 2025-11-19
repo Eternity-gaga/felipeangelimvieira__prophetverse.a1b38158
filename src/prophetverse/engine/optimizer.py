@@ -216,9 +216,22 @@ class _OptimizerFromCallable(BaseOptimizer):
     """Temporary class to support legacy optimizer factories."""
 
     def __init__(self, func):
-
+        """Initialize the optimizer with a callable factory function.
+        
+        Parameters
+        ----------
+        func : callable
+            A function that when called returns a NumPyro optimizer instance.
+        """
         self.func = func
         super().__init__()
 
     def create_optimizer(self) -> _NumPyroOptim:
+        """Create and return a NumPyro optimizer instance by calling the stored function.
+        
+        Returns
+        -------
+        _NumPyroOptim
+            The optimizer instance created by the stored factory function.
+        """
         return self.func()
