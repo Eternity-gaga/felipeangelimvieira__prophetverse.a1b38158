@@ -376,9 +376,18 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         n_series = len(self.n_changepoint_per_series)
 
         def zeros_with_first_value(size, first_value):
-            x = jnp.zeros(size)
-            x.at[0].set(first_value)
-            return x
+            """Create an array of zeros with the first value set to first_value.
+    
+            Args:
+                size: Size of the output array
+                first_value: Value to set as the first element of the array
+        
+            Returns:
+                numpy.ndarray: Array of zeros with first element set to first_value
+            """
+            arr = np.zeros(size)
+            arr[0] = first_value
+            return arr
 
         changepoint_prior_scale_vector = np.concatenate(
             [
