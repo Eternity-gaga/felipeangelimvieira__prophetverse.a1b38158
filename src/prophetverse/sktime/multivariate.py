@@ -384,9 +384,6 @@ class HierarchicalProphet(BaseProphetForecaster):
         List[Tuple]
             The same object as `levels`, but with only the bottom levels.
         """
-        # Make it a tuple for consistency
-        if not isinstance(levels[0], (tuple, list)):
-            levels = [(idx,) for idx in levels]
 
         bottom_levels = [idx for idx in levels if idx[-1] != "__total"]
         return bottom_levels
