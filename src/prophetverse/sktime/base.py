@@ -564,7 +564,7 @@ class BaseBayesianForecaster(BaseForecaster):
         elif y.index.nlevels == 1:
             self._scale = float(y.abs().max().values[0])
         else:
-            self._scale = y.groupby(level=list(range(y.index.nlevels - 1))).agg(
+            self._scale = y.groupby(level=list(range(y.index.nlevels + 1))).agg(
                 lambda x: np.abs(x).max()
             )
 
@@ -1097,16 +1097,27 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         dict
             Dictionary of exogenous data arrays.
         """
-        out = OrderedDict()
+        from collections import OrderedDict
+    
+        transformed_effects = OrderedDict()
+    
+        if X is None:
+            return transformed_effects
+        
         for effect_name, effect, columns in self.exogenous_effects_:
-            # If no columns are found, skip
-            if effect.should_skip_predict:
+            if not columns:  # Skip if no columns for this effect
                 continue
-
-            data: Dict[str, jnp.ndarray] = effect.transform(X[columns], fh=fh)
-            out[effect_name] = data
-
-        return out
+            
+            # Get the relevant columns from X
+            X_effect = X[columns]
+        
+            # Transform using the effect
+            transformed_data = effect.transform(X_effect, fh=fh)
+        
+            # Store in the ordered dict
+            transformed_effects[effect_name] = transformed_data
+        
+        return transformed_effects
 
     @property
     def non_skipped_exogenous_effect(self) -> dict[str, BaseEffect]:
@@ -1190,14 +1201,8 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         """Validate the hyperparameters."""
         if self.changepoint_interval <= 0:
             raise ValueError("changepoint_interval must be greater than 0.")
-        if self.changepoint_prior_scale <= 0:
-            raise ValueError("changepoint_prior_scale must be greater than 0.")
         if self.capacity_prior_scale <= 0:
             raise ValueError("capacity_prior_scale must be greater than 0.")
-        if self.capacity_prior_loc <= 0:
-            raise ValueError("capacity_prior_loc must be greater than 0.")
-        if self.offset_prior_scale <= 0:
-            raise ValueError("offset_prior_scale must be greater than 0.")
         if self.trend not in [
             "linear",
             "linear_raw",
