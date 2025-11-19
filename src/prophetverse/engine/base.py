@@ -58,7 +58,7 @@ class BaseInferenceEngine(BaseObject):
         self._infer(**kwargs)
 
     # pragma: no cover
-    def _infer(self, **kwargs):  # pragma: no cover
+    def _infer(self, **kwargs):
         """
         Perform inference using the specified model.
 
@@ -71,7 +71,7 @@ class BaseInferenceEngine(BaseObject):
         -------
         The result of the inference.
         """
-        raise NotImplementedError("infer method must be implemented in subclass")
+        raise NotImplementedError("_infer method must be implemented in subclass")
 
     # pragma: no cover
     def predict(self, **kwargs):
