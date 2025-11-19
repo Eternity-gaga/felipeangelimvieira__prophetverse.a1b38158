@@ -173,11 +173,7 @@ class BaseEffect(BaseObject):
         """
         pass
 
-    def transform(
-        self,
-        X: pd.DataFrame,
-        fh: pd.Index,
-    ) -> Any:
+    def transform(self, X: pd.DataFrame, fh: pd.Index) ->Any:
         """Prepare input data to be passed to numpyro model.
 
         This method receives the Exogenous variables DataFrame and should return a
@@ -206,18 +202,14 @@ class BaseEffect(BaseObject):
             If the effect has not been fitted.
         """
         if not self._is_fitted:
-            raise ValueError("You must call fit() before calling this method")
-
-        # If apply should be skipped, return an empty dictionary
-        if self.should_skip_predict:
-            return {}
-
+            raise ValueError("The effect has not been fitted yet.")
+        
+        if X is None or X.empty:
+            return None
+        
         if self.get_tag("filter_indexes_with_forecating_horizon_at_transform", True):
-            # Filter when index level -1 is in fh
-            if X is not None:
-                X = X.loc[X.index.get_level_values(-1).isin(fh)]
-
-        X = X[self.input_feature_column_names]
+            X = X.loc[fh]
+        
         return self._transform(X, fh)
 
     def _transform(
