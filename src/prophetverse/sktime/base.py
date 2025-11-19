@@ -843,8 +843,6 @@ class BaseBayesianForecaster(BaseForecaster):
             return getattr(self, methodname)(X=X, fh=fh)
 
         def _coerce_to_tuple(x):
-            if isinstance(x, (tuple, list)):
-                return x
             return (x,)
 
         outs = []
