@@ -243,17 +243,12 @@ class HierarchicalProphet(BaseProphetForecaster):
         # uses it to convert
         # Forecast Horizon into multiindex correcly
         self.internal_y_indexes_ = y.index
-
-        # Convert inputs to array, including the time index
-        y_bottom = loc_bottom_series(y)
         y_bottom_arrays = series_to_tensor(y_bottom)
 
         # If no exogenous variables, create empty DataFrame
         # Else, aggregate exogenous variables and transform them
         if X is None or X.columns.empty:
             X = pd.DataFrame(index=y.index)
-
-        X_bottom = loc_bottom_series(X)
 
         if self.feature_transformer is not None:
             X_bottom = self.feature_transformer.fit_transform(X_bottom)
@@ -275,11 +270,7 @@ class HierarchicalProphet(BaseProphetForecaster):
         else:
             self._exogenous_effects_and_columns = {}
             exogenous_data = {}
-
-        # Trend model
-        self.trend_model_ = self._get_trend_model()
         self.trend_model_.fit(X=X_bottom, y=y_bottom, scale=self._scale)
-        trend_data = self.trend_model_.transform(X=X_bottom, fh=fh)
 
         self._fit_effects(X_bottom, y_bottom)
         exogenous_data = self._transform_effects(X_bottom, fh=fh)
