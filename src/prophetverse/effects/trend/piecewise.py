@@ -661,7 +661,8 @@ def _suggest_logistic_rate_and_offset(
     return k, m
 
 
-def _get_changepoint_matrix(t: jnp.ndarray, changepoint_t: jnp.array) -> jnp.ndarray:
+def _get_changepoint_matrix(t: jnp.ndarray, changepoint_t: jnp.array
+    ) ->jnp.ndarray:
     """
     Generate a changepoint matrix based on the time indexes and changepoint indexes.
 
@@ -677,11 +678,16 @@ def _get_changepoint_matrix(t: jnp.ndarray, changepoint_t: jnp.array) -> jnp.nda
     jnp.ndarray
         changepoint matrix of shape (n, n_changepoints)
     """
-    expanded_ts = jnp.tile(t.reshape((-1, 1)), (1, len(changepoint_t)))
-    A = (expanded_ts >= changepoint_t.reshape((1, -1))).astype(int) * expanded_ts
-    cutoff_ts = changepoint_t.reshape((1, -1))
-    A = jnp.clip(A - cutoff_ts, 0, None)
-    return A
+    # Calculate time differences between each time point and each changepoint
+    time_since_changepoint = t - changepoint_t
+    
+    # Create mask where time_since_changepoint is positive (time is after changepoint)
+    mask = time_since_changepoint > 0
+    
+    # Apply mask to get the actual time since changepoint for positive values, 0 otherwise
+    changepoint_matrix = jnp.where(mask, time_since_changepoint, 0)
+    
+    return changepoint_matrix
 
 
 def _get_changepoint_timeindexes(
