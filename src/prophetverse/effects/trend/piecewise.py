@@ -478,12 +478,7 @@ class PiecewiseLogisticTrend(PiecewiseLinearTrend):
         **kwargs,
     ):
         if capacity_prior is None:
-            capacity_prior = dist.TransformedDistribution(
-                dist.HalfNormal(
-                    0.2,
-                ),
-                dist.transforms.AffineTransform(loc=1.05, scale=1),
-            )
+            pass
 
         self.capacity_prior = capacity_prior
 
