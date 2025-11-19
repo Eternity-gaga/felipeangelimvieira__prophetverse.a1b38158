@@ -26,7 +26,8 @@ def matrix_multiplication(
     return data @ coefficients.reshape((-1, 1))
 
 
-def _exponent_safe(data: Union[jnp.ndarray, NDArray], exponent: float) -> jnp.ndarray:
+def _exponent_safe(data: Union[jnp.ndarray, NDArray], exponent: float
+    ) ->jnp.ndarray:
     """Exponentiate an array without numerical errors replacing zeros with ones.
 
     Parameters
@@ -41,5 +42,11 @@ def _exponent_safe(data: Union[jnp.ndarray, NDArray], exponent: float) -> jnp.nd
     jnp.ndarray
         Exponentiated array.
     """
-    exponent_safe = jnp.where(data == 0, 1, data) ** exponent
-    return jnp.where(data == 0, 0, exponent_safe)
+    # Create a mask of non-zero elements
+    mask = (data != 0)
+    # Replace zeros with ones temporarily
+    safe_data = jnp.where(mask, data, 1)
+    # Perform exponentiation
+    result = safe_data ** exponent
+    # Restore zeros where needed
+    return result * mask
