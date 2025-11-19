@@ -391,23 +391,6 @@ class HierarchicalProphet(BaseProphetForecaster):
         bottom_levels = [idx for idx in levels if idx[-1] != "__total"]
         return bottom_levels
 
-    @property
-    def n_series(self):
-        """Get the number of series.
-
-        Returns
-        -------
-        int
-            Number of series.
-        """
-        if self.internal_y_indexes_.nlevels == 1:
-            return 1
-        return len(
-            self._filter_series_tuples(
-                self.internal_y_indexes_.droplevel(-1).unique().tolist()
-            )
-        )
-
     def _postprocess_output(self, y: pd.DataFrame) -> pd.DataFrame:
         """Postprocess outputs, by aggregating them.
 
