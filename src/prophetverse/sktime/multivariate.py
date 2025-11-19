@@ -255,9 +255,6 @@ class HierarchicalProphet(BaseProphetForecaster):
 
         X_bottom = loc_bottom_series(X)
 
-        if self.feature_transformer is not None:
-            X_bottom = self.feature_transformer.fit_transform(X_bottom)
-
         self._has_exogenous_variables = (
             X_bottom is not None and not X_bottom.columns.empty
         )
