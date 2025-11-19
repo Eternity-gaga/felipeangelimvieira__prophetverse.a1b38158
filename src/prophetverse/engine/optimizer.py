@@ -75,7 +75,7 @@ class AdamOptimizer(BaseOptimizer):
         self.step_size = step_size
         super().__init__()
 
-    def create_optimizer(self) -> _NumPyroOptim:
+    def create_optimizer(self) ->_NumPyroOptim:
         """
         Create and return a NumPyro Adam optimizer instance.
 
@@ -84,7 +84,13 @@ class AdamOptimizer(BaseOptimizer):
         _NumPyroOptim
             An instance of NumPyro's Adam optimizer.
         """
-        return numpyro.optim.Adam(step_size=self.step_size)
+        opt = optax_to_numpyro(
+            optax.chain(
+                optax.scale_by_adam(),
+                optax.scale(-self.step_size),
+            )
+        )
+        return opt
 
 
 class CosineScheduleAdamOptimizer(BaseOptimizer):
@@ -192,8 +198,6 @@ class _LegacyNumpyroOptimizer(BaseOptimizer):
         self._optimizer_kwargs = optimizer_kwargs
         if self.optimizer_name == "Adam" and optimizer_kwargs is None:
             self._optimizer_kwargs = {"step_size": 0.001}
-        elif self.optimizer_name != "Adam" and optimizer_kwargs is None:
-            self._optimizer_kwargs = {}
 
     def create_optimizer(self) -> _NumPyroOptim:
         """

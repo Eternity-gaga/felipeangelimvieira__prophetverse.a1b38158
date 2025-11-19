@@ -52,19 +52,14 @@ class MCMCInferenceEngine(BaseInferenceEngine):
         "inference_method": "mcmc",
     }
 
-    def __init__(
-        self,
-        num_samples=1000,
-        num_warmup=200,
-        num_chains=1,
-        dense_mass=False,
-        rng_key=None,
-    ):
+    def __init__(self, num_samples=1000, num_warmup=200, num_chains=1,
+        dense_mass=False, rng_key=None):
+        """TODO: Implement this function"""
         self.num_samples = num_samples
         self.num_warmup = num_warmup
         self.num_chains = num_chains
         self.dense_mass = dense_mass
-        super().__init__(rng_key)
+        self._rng_key = rng_key
 
     def _infer(self, **kwargs):
         """

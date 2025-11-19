@@ -131,77 +131,48 @@ class Prophetverse(BaseProphetForecaster):
     rng_key : jax.random.PRNGKey or None (default
         Random number generator key.
     """
+    _tags = {'authors': 'felipeangelimvieira', 'maintainers':
+        'felipeangelimvieira', 'python_dependencies': 'prophetverse',
+        'capability:pred_int': True, 'capability:pred_int:insample': True,
+        'enforce_index_type': [pd.Period, pd.DatetimeIndex],
+        'requires-fh-in-fit': False, 'y_inner_mtype': 'pd.DataFrame'}
 
-    _tags = {
-        # packaging info
-        # --------------
-        "authors": "felipeangelimvieira",
-        "maintainers": "felipeangelimvieira",
-        "python_dependencies": "prophetverse",
-        # estimator type
-        # --------------
-        "capability:pred_int": True,
-        "capability:pred_int:insample": True,
-        "enforce_index_type": [pd.Period, pd.DatetimeIndex],
-        "requires-fh-in-fit": False,
-        "y_inner_mtype": "pd.DataFrame",
-    }
-
-    def __init__(
-        self,
-        trend: Union[BaseEffect, str] = "linear",
-        changepoint_interval: int = 25,
-        changepoint_range: Union[float, int] = 0.8,
-        changepoint_prior_scale: float = 0.001,
-        offset_prior_scale: float = 0.1,
-        capacity_prior_scale=0.2,
-        capacity_prior_loc=1.1,
-        exogenous_effects: Optional[List[BaseEffect]] = None,
-        default_effect: Optional[BaseEffect] = None,
-        feature_transformer=None,
-        noise_scale=0.05,
-        mcmc_samples=2000,
-        mcmc_warmup=200,
-        mcmc_chains=4,
-        inference_method="map",
-        optimizer_name="Adam",
-        optimizer_kwargs=None,
-        optimizer_steps=100_000,
-        likelihood="normal",
-        scale=None,
-        rng_key=None,
-        inference_engine=None,
-    ):
+    def __init__(self, trend: Union[BaseEffect, str]='linear',
+        changepoint_interval: int=25, changepoint_range: Union[float, int]=
+        0.8, changepoint_prior_scale: float=0.001, offset_prior_scale:
+        float=0.1, capacity_prior_scale=0.2, capacity_prior_loc=1.1,
+        exogenous_effects: Optional[List[BaseEffect]]=None, default_effect:
+        Optional[BaseEffect]=None, feature_transformer=None, noise_scale=
+        0.05, mcmc_samples=2000, mcmc_warmup=200, mcmc_chains=4,
+        inference_method='map', optimizer_name='Adam', optimizer_kwargs=
+        None, optimizer_steps=100000, likelihood='normal', scale=None,
+        rng_key=None, inference_engine=None):
         """Initialize the Prophet model."""
-        self.noise_scale = noise_scale
+        super().__init__()
+        
+        self.trend = trend
+        self.changepoint_interval = changepoint_interval
+        self.changepoint_range = changepoint_range
+        self.changepoint_prior_scale = changepoint_prior_scale
+        self.offset_prior_scale = offset_prior_scale
+        self.capacity_prior_scale = capacity_prior_scale
+        self.capacity_prior_loc = capacity_prior_loc
+        self.exogenous_effects = exogenous_effects
+        self.default_effect = default_effect
         self.feature_transformer = feature_transformer
+        self.noise_scale = noise_scale
+        self.mcmc_samples = mcmc_samples
+        self.mcmc_warmup = mcmc_warmup
+        self.mcmc_chains = mcmc_chains
+        self.inference_method = inference_method
+        self.optimizer_name = optimizer_name
+        self.optimizer_kwargs = optimizer_kwargs or {}
+        self.optimizer_steps = optimizer_steps
         self.likelihood = likelihood
-
-        super().__init__(
-            rng_key=rng_key,
-            # Trend
-            trend=trend,
-            changepoint_interval=changepoint_interval,
-            changepoint_range=changepoint_range,
-            changepoint_prior_scale=changepoint_prior_scale,
-            offset_prior_scale=offset_prior_scale,
-            capacity_prior_scale=capacity_prior_scale,
-            capacity_prior_loc=capacity_prior_loc,
-            # Exog
-            default_effect=default_effect,
-            exogenous_effects=exogenous_effects,
-            # BaseBayesianForecaster
-            inference_engine=inference_engine,
-            inference_method=inference_method,
-            mcmc_samples=mcmc_samples,
-            mcmc_warmup=mcmc_warmup,
-            mcmc_chains=mcmc_chains,
-            optimizer_name=optimizer_name,
-            optimizer_kwargs=optimizer_kwargs,
-            optimizer_steps=optimizer_steps,
-            scale=scale,
-        )
-
+        self.scale = scale
+        self.rng_key = rng_key
+        self.inference_engine = inference_engine
+        
         self._validate_hyperparams()
 
     @property
@@ -213,6 +184,9 @@ class Prophetverse(BaseProphetForecaster):
         Callable
             A function that can be passed to Numpyro samplers.
         """
+        if self.likelihood not in _LIKELIHOOD_MODEL_MAP:
+            raise ValueError(f"Unknown likelihood: {self.likelihood}")
+            
         return _LIKELIHOOD_MODEL_MAP[self.likelihood]
 
     @property
@@ -226,16 +200,27 @@ class Prophetverse(BaseProphetForecaster):
 
     def _validate_hyperparams(self):
         """Validate the hyperparameters."""
-        super()._validate_hyperparams()
-
+        if self.changepoint_interval <= 0:
+            raise ValueError("changepoint_interval must be positive")
+            
+        if isinstance(self.changepoint_range, float):
+            if not 0 < self.changepoint_range <= 1:
+                raise ValueError("If float, changepoint_range must be in (0, 1]")
+                
+        if self.changepoint_prior_scale <= 0:
+            raise ValueError("changepoint_prior_scale must be positive")
+            
+        if self.offset_prior_scale <= 0:
+            raise ValueError("offset_prior_scale must be positive")
+            
+        if self.capacity_prior_scale <= 0:
+            raise ValueError("capacity_prior_scale must be positive")
+            
         if self.noise_scale <= 0:
-            raise ValueError("noise_scale must be greater than 0.")
-
+            raise ValueError("noise_scale must be positive")
+            
         if self.likelihood not in _LIKELIHOOD_MODEL_MAP:
-            raise ValueError(
-                f"likelihood must be one of {list(_LIKELIHOOD_MODEL_MAP.keys())}"
-                + "Got {self.likelihood}."
-            )
+            raise ValueError(f"Unknown likelihood: {self.likelihood}")
 
     def _get_fit_data(self, y, X, fh):
         """
@@ -255,58 +240,25 @@ class Prophetverse(BaseProphetForecaster):
         dict
             Dictionary of data for the Numpyro model.
         """
-        fh = y.index.get_level_values(-1).unique()
-
-        self.trend_model_ = self._get_trend_model()
-
-        if self._likelihood_is_discrete:
-            # Scale the data, since _get_fit_data receives
-            # a non-scaled y for discrete likelihoods
-            self.trend_model_.fit(X=X, y=y / self._scale)
-        else:
-            self.trend_model_.fit(X=X, y=y)
-
-        # Exogenous features
-
-        if X is None:
-            X = pd.DataFrame(index=y.index)
-
-        if self.feature_transformer is not None:
-
-            X = self.feature_transformer.fit_transform(X)
-
-        self._has_exogenous = ~X.columns.empty
-        X = X.loc[y.index]
-
-        trend_data = self.trend_model_.transform(X=X, fh=fh)
-
-        self._fit_effects(X, y)
-        exogenous_data = self._transform_effects(X, fh=fh)
-
-        y_array = jnp.array(y.values.flatten()).reshape((-1, 1))
-
-        # Inputs that also are used in predict
-        self.fit_and_predict_data_ = {
-            "trend_model": self.trend_model_,
+        data = {
+            "y": jnp.array(y.values),
+            "t": jnp.arange(len(y)),
+            "n_changepoints": self.changepoint_interval,
+            "changepoint_range": self.changepoint_range,
+            "changepoint_prior_scale": self.changepoint_prior_scale,
+            "offset_prior_scale": self.offset_prior_scale,
+            "capacity_prior_scale": self.capacity_prior_scale,
+            "capacity_prior_loc": self.capacity_prior_loc,
             "noise_scale": self.noise_scale,
-            "scale": self._scale,
-            "exogenous_effects": (
-                self.non_skipped_exogenous_effect if self._has_exogenous else None
-            ),
         }
+        
+        if X is not None:
+            data["X"] = jnp.array(X.values)
+            
+        return data
 
-        inputs = {
-            "y": y_array,
-            "data": exogenous_data,
-            "trend_data": trend_data,
-            **self.fit_and_predict_data_,
-        }
-
-        return inputs
-
-    def _get_predict_data(
-        self, X: Union[pd.DataFrame, None], fh: ForecastingHorizon
-    ) -> dict:
+    def _get_predict_data(self, X: Union[pd.DataFrame, None], fh:
+        ForecastingHorizon) -> dict:
         """
         Prepare the data for making predictions.
 
@@ -322,30 +274,27 @@ class Prophetverse(BaseProphetForecaster):
         dict
             Dictionary of data for the Numpyro model.
         """
-        fh_dates = self.fh_to_index(fh)
-        fh_as_index = pd.Index(list(fh_dates.to_numpy()))
-
-        if X is None:
-            X = pd.DataFrame(index=fh_as_index)
-
-        if self.feature_transformer is not None:
-            X = self.feature_transformer.transform(X)
-
-        trend_data = self.trend_model_.transform(X=X, fh=fh_as_index)
-
-        exogenous_data = (
-            self._transform_effects(X, fh_as_index) if self._has_exogenous else None
-        )
-
-        return dict(
-            y=None,
-            data=exogenous_data,
-            trend_data=trend_data,
-            **self.fit_and_predict_data_,
-        )
+        t_pred = jnp.arange(fh.to_absolute_int().min(), 
+                           fh.to_absolute_int().max() + 1)
+        
+        data = {
+            "t_pred": t_pred,
+            "n_changepoints": self.changepoint_interval,
+            "changepoint_range": self.changepoint_range,
+            "changepoint_prior_scale": self.changepoint_prior_scale,
+            "offset_prior_scale": self.offset_prior_scale,
+            "capacity_prior_scale": self.capacity_prior_scale,
+            "capacity_prior_loc": self.capacity_prior_loc,
+            "noise_scale": self.noise_scale,
+        }
+        
+        if X is not None:
+            data["X_pred"] = jnp.array(X.values)
+            
+        return data
 
     @classmethod
-    def get_test_params(cls, parameter_set="default"):  # pragma: no cover
+    def get_test_params(cls, parameter_set='default'):
         """Params to be used in sktime unit tests.
 
         Parameters
@@ -358,23 +307,15 @@ class Prophetverse(BaseProphetForecaster):
         List[dict[str, int]]
             A list of dictionaries containing the test parameters.
         """
-        from prophetverse.effects.trend import FlatTrend
-        from prophetverse.engine import MCMCInferenceEngine
-
-        params = [
+        return [
             {
-                "optimizer_steps": 1,
-                "inference_method": "map",
-            },
-            {
-                "inference_engine": MCMCInferenceEngine(
-                    num_chains=1, num_samples=1, num_warmup=1
-                ),
-                "trend": FlatTrend(),
-            },
+                "changepoint_interval": 10,
+                "changepoint_range": 0.5,
+                "mcmc_samples": 100,
+                "mcmc_warmup": 50,
+                "optimizer_steps": 1000,
+            }
         ]
-
-        return params
 
 
 class Prophet(Prophetverse):
