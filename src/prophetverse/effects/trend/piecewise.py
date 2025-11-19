@@ -196,7 +196,7 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         trend = (changepoint_matrix) @ changepoint_coefficients + offset
 
         if trend.ndim == 1 or (
-            trend.ndim == 3 and self.n_series == 1 and self.squeeze_if_single_series
+            self.n_series == 1 and trend.ndim == 3 and self.squeeze_if_single_series
         ):
             trend = trend.reshape((-1, 1))
 
