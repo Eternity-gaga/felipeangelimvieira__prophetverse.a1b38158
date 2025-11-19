@@ -144,25 +144,38 @@ class CosineScheduleAdamOptimizer(BaseOptimizer):
 
 class BFGSOptimizer(BaseOptimizer):
 
-    def __init__(self, learning_rate=1e-3, memory_size=10, scale_init_precond=True):
+    def __init__(self, learning_rate=0.001, memory_size=10,
+        scale_init_precond=True):
+        """Initialize the BFGS optimizer.
 
+        Parameters
+        ----------
+        learning_rate : float, optional
+            The learning rate for the optimizer. Default is 0.001.
+        memory_size : int, optional
+            The memory size for L-BFGS (number of previous updates to store).
+            Default is 10.
+        scale_init_precond : bool, optional
+            Whether to scale the initial preconditioner. Default is True.
+        """
         self.learning_rate = learning_rate
         self.memory_size = memory_size
         self.scale_init_precond = scale_init_precond
         super().__init__()
 
     def create_optimizer(self):
+        """Create and return a NumPyro BFGS optimizer instance.
 
-        # Linesearch
-        linesearch = optax.scale_by_lbfgs(
+        Returns
+        -------
+        _NumPyroOptim
+            An instance of NumPyro's BFGS optimizer.
+        """
+        return numpyro.optim.BFGS(
+            step_size=self.learning_rate,
             memory_size=self.memory_size,
-            scale_init_precond=self.scale_init_precond,
+            scale_init_precond=self.scale_init_precond
         )
-
-        # Optimizer
-        opt = optax.chain(linesearch, optax.scale(-1.0))
-
-        return numpyro.optim.optax_to_numpyro(opt)
 
 
 class _LegacyNumpyroOptimizer(BaseOptimizer):

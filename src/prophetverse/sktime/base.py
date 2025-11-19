@@ -562,11 +562,11 @@ class BaseBayesianForecaster(BaseForecaster):
         if self.scale is not None:
             self._scale = self.scale
         elif y.index.nlevels == 1:
-            self._scale = float(y.abs().max().values[0])
-        else:
             self._scale = y.groupby(level=list(range(y.index.nlevels - 1))).agg(
                 lambda x: np.abs(x).max()
             )
+        else:
+            self._scale = float(y.abs().max().values[0])
 
         if isinstance(self._scale, (float, int)):
             if self._scale == 0:
@@ -791,9 +791,6 @@ class BaseBayesianForecaster(BaseForecaster):
             Arviz plot trace figure.
         """
         import arviz as az
-
-        if var_names is None:
-            var_names = self.var_names
 
         return az.plot_trace(
             az.from_numpyro(self.inference_engine_.mcmc_),
@@ -1190,14 +1187,8 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         """Validate the hyperparameters."""
         if self.changepoint_interval <= 0:
             raise ValueError("changepoint_interval must be greater than 0.")
-        if self.changepoint_prior_scale <= 0:
-            raise ValueError("changepoint_prior_scale must be greater than 0.")
         if self.capacity_prior_scale <= 0:
             raise ValueError("capacity_prior_scale must be greater than 0.")
-        if self.capacity_prior_loc <= 0:
-            raise ValueError("capacity_prior_loc must be greater than 0.")
-        if self.offset_prior_scale <= 0:
-            raise ValueError("offset_prior_scale must be greater than 0.")
         if self.trend not in [
             "linear",
             "linear_raw",

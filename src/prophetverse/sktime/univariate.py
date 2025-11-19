@@ -498,30 +498,14 @@ class Prophet(Prophetverse):
     >>> model.predict(fh=[1, 2, 3])
     """
 
-    def __init__(
-        self,
-        changepoint_interval=25,
-        changepoint_range=0.8,
-        changepoint_prior_scale=0.001,
-        offset_prior_scale=0.1,
-        feature_transformer=None,
-        capacity_prior_scale=0.2,
-        capacity_prior_loc=1.1,
-        noise_scale=0.05,
-        trend="logistic",
-        mcmc_samples=2000,
-        mcmc_warmup=200,
-        mcmc_chains=4,
-        inference_method="map",
-        optimizer_name="Adam",
-        optimizer_kwargs=None,
-        optimizer_steps=100_000,
-        exogenous_effects=None,
-        default_effect=None,
-        scale=None,
-        rng_key=None,
-    ):
-
+    def __init__(self, changepoint_interval=25, changepoint_range=0.8,
+        changepoint_prior_scale=0.001, offset_prior_scale=0.1,
+        feature_transformer=None, capacity_prior_scale=0.2, capacity_prior_loc=
+        1.1, noise_scale=0.05, trend='logistic', mcmc_samples=2000, mcmc_warmup
+        =200, mcmc_chains=4, inference_method='map', optimizer_name='Adam',
+        optimizer_kwargs=None, optimizer_steps=100000, exogenous_effects=None,
+        default_effect=None, scale=None, rng_key=None):
+        """Initialize the Prophet model with normal likelihood."""
         super().__init__(
             changepoint_interval=changepoint_interval,
             changepoint_range=changepoint_range,
