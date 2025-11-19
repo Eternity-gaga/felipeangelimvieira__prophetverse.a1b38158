@@ -25,7 +25,7 @@ class FlatTrend(TrendEffectMixin, BaseEffect):
         self.changepoint_prior_scale = changepoint_prior_scale
         super().__init__()
 
-    def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1):
+    def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float=1):
         """Initialize the effect.
 
         Set the prior location for the trend.
@@ -38,7 +38,9 @@ class FlatTrend(TrendEffectMixin, BaseEffect):
         X : pd.DataFrame
             The DataFrame to initialize the effect.
         """
-        self.changepoint_prior_loc = y.mean().values
+        """TODO: Implement this function"""
+        self.changepoint_prior_loc = y.mean().item()
+        self.scale = scale
 
     def _transform(self, X: pd.DataFrame, fh: pd.Index) -> dict:
         """Prepare input data (a constant factor in this case).
