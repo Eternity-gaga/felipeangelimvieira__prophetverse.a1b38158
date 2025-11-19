@@ -148,6 +148,55 @@ class HierarchicalProphet(BaseProphetForecaster):
         "capability:pred_int:insample": True,
     }
 
+    def _get_predict_data(self, X: pd.DataFrame, fh: ForecastingHorizon) -> np.ndarray:
+        """Generate samples for the given exogenous variables and forecasting horizon.
+
+        Parameters
+        ----------
+        X: pd.DataFrame
+            Exogenous variables.
+        fh: ForecastingHorizon
+            Forecasting horizon.
+
+        Returns
+        -------
+        np.ndarray
+            Predicted samples.
+        """
+        fh_dates = fh.to_absolute(
+            cutoff=self.internal_y_indexes_.get_level_values(-1).max()
+        )
+        fh_as_index = pd.Index(list(fh_dates.to_numpy()))
+
+        if not isinstance(fh, ForecastingHorizon):
+            fh = self._check_fh(fh)
+
+        if X is None or X.shape[1] == 0:
+            idx = reindex_time_series(self._y, fh_as_index).index
+            X = pd.DataFrame(index=idx)
+            X = self.aggregator_.transform(X)
+
+        X_bottom = loc_bottom_series(X)
+
+        if self._has_exogenous_variables:
+
+            assert fh_as_index.isin(
+                X_bottom.index.get_level_values(-1)
+            ).all(), "Missing exogenous variables for some series or dates."
+            if self.feature_transformer is not None:
+                X_bottom = self.feature_transformer.transform(X_bottom)
+            X_bottom = self.expand_columns_transformer_.transform(X_bottom)
+
+        trend_data = self.trend_model_.transform(X=X_bottom, fh=fh_as_index)
+        exogenous_data = self._transform_effects(X=X_bottom, fh=fh_as_index)
+
+        return dict(
+            y=None,
+            data=exogenous_data,
+            trend_data=trend_data,
+            **self.fit_and_predict_data_,
+        )
+
     def __init__(
         self,
         trend: Union[BaseEffect, str] = "linear",
@@ -205,6 +254,92 @@ class HierarchicalProphet(BaseProphetForecaster):
 
         self.model = multivariate_model  # type: ignore[method-assign]
         self._validate_hyperparams()
+
+    def _postprocess_output(self, y: pd.DataFrame) -> pd.DataFrame:
+        """Postprocess outputs, by aggregating them.
+
+        Parameters
+        ----------
+        y : pd.DataFrame
+            dataframe with output predictions
+
+        Returns
+        -------
+        pd.DataFrame
+            postprocessed dataframe
+
+        """
+        return self.aggregator_.transform(y)
+
+    def predict_samples(
+        self, fh: ForecastingHorizon, X: Optional[pd.DataFrame] = None
+    ) -> np.ndarray:
+        """Generate samples for the given exogenous variables and forecasting horizon.
+
+        Parameters
+        ----------
+            X (pd.DataFrame): Exogenous variables.
+            fh (ForecastingHorizon): Forecasting horizon.
+
+        Returns
+        -------
+        np.ndarray
+            Predicted samples.
+        """
+        samples = super().predict_samples(X=X, fh=fh)
+
+        return self.aggregator_.transform(samples)
+
+    def _filter_series_tuples(self, levels: List[Tuple]) -> List[Tuple]:
+        """Filter series tuples, returning only series of interest.
+
+        Since this class performs a bottom-up aggregation, we are only interested in the
+        bottom levels of the hierarchy. This method filters the series tuples, returning
+        only the bottom levels.
+
+        Parameters
+        ----------
+        levels : List[Tuple]
+            The original levels of timeseries (`y.index.droplevel(-1).unique()`)
+
+        Returns
+        -------
+        List[Tuple]
+            The same object as `levels`, but with only the bottom levels.
+        """
+        # Make it a tuple for consistency
+        if not isinstance(levels[0], (tuple, list)):
+            levels = [(idx,) for idx in levels]
+
+        bottom_levels = [idx for idx in levels if idx[-1] != "__total"]
+        return bottom_levels
+
+    @classmethod
+    def get_test_params(cls, parameter_set="default") -> List[dict[str, Any]]:
+        """Params to be used in sktime unit tests.
+
+        Parameters
+        ----------
+        parameter_set : str, optional
+            The parameter set to be used (ignored in this implementation)
+
+        Returns
+        -------
+        List[dict[str, int]]
+            A list of dictionaries containing the test parameters.
+        """
+        return [
+            {
+                "optimizer_steps": 1,
+                "inference_method": "map",
+            },
+            {
+                "inference_method": "mcmc",
+                "mcmc_samples": 1,
+                "mcmc_warmup": 1,
+                "mcmc_chains": 1,
+            },
+        ]
 
     def _validate_hyperparams(self):
         """Validate the hyperparameters of the HierarchicalProphet forecaster."""
@@ -299,98 +434,6 @@ class HierarchicalProphet(BaseProphetForecaster):
             **self.fit_and_predict_data_,
         )
 
-    def _get_predict_data(self, X: pd.DataFrame, fh: ForecastingHorizon) -> np.ndarray:
-        """Generate samples for the given exogenous variables and forecasting horizon.
-
-        Parameters
-        ----------
-        X: pd.DataFrame
-            Exogenous variables.
-        fh: ForecastingHorizon
-            Forecasting horizon.
-
-        Returns
-        -------
-        np.ndarray
-            Predicted samples.
-        """
-        fh_dates = fh.to_absolute(
-            cutoff=self.internal_y_indexes_.get_level_values(-1).max()
-        )
-        fh_as_index = pd.Index(list(fh_dates.to_numpy()))
-
-        if not isinstance(fh, ForecastingHorizon):
-            fh = self._check_fh(fh)
-
-        if X is None or X.shape[1] == 0:
-            idx = reindex_time_series(self._y, fh_as_index).index
-            X = pd.DataFrame(index=idx)
-            X = self.aggregator_.transform(X)
-
-        X_bottom = loc_bottom_series(X)
-
-        if self._has_exogenous_variables:
-
-            assert fh_as_index.isin(
-                X_bottom.index.get_level_values(-1)
-            ).all(), "Missing exogenous variables for some series or dates."
-            if self.feature_transformer is not None:
-                X_bottom = self.feature_transformer.transform(X_bottom)
-            X_bottom = self.expand_columns_transformer_.transform(X_bottom)
-
-        trend_data = self.trend_model_.transform(X=X_bottom, fh=fh_as_index)
-        exogenous_data = self._transform_effects(X=X_bottom, fh=fh_as_index)
-
-        return dict(
-            y=None,
-            data=exogenous_data,
-            trend_data=trend_data,
-            **self.fit_and_predict_data_,
-        )
-
-    def predict_samples(
-        self, fh: ForecastingHorizon, X: Optional[pd.DataFrame] = None
-    ) -> np.ndarray:
-        """Generate samples for the given exogenous variables and forecasting horizon.
-
-        Parameters
-        ----------
-            X (pd.DataFrame): Exogenous variables.
-            fh (ForecastingHorizon): Forecasting horizon.
-
-        Returns
-        -------
-        np.ndarray
-            Predicted samples.
-        """
-        samples = super().predict_samples(X=X, fh=fh)
-
-        return self.aggregator_.transform(samples)
-
-    def _filter_series_tuples(self, levels: List[Tuple]) -> List[Tuple]:
-        """Filter series tuples, returning only series of interest.
-
-        Since this class performs a bottom-up aggregation, we are only interested in the
-        bottom levels of the hierarchy. This method filters the series tuples, returning
-        only the bottom levels.
-
-        Parameters
-        ----------
-        levels : List[Tuple]
-            The original levels of timeseries (`y.index.droplevel(-1).unique()`)
-
-        Returns
-        -------
-        List[Tuple]
-            The same object as `levels`, but with only the bottom levels.
-        """
-        # Make it a tuple for consistency
-        if not isinstance(levels[0], (tuple, list)):
-            levels = [(idx,) for idx in levels]
-
-        bottom_levels = [idx for idx in levels if idx[-1] != "__total"]
-        return bottom_levels
-
     @property
     def n_series(self):
         """Get the number of series.
@@ -407,46 +450,3 @@ class HierarchicalProphet(BaseProphetForecaster):
                 self.internal_y_indexes_.droplevel(-1).unique().tolist()
             )
         )
-
-    def _postprocess_output(self, y: pd.DataFrame) -> pd.DataFrame:
-        """Postprocess outputs, by aggregating them.
-
-        Parameters
-        ----------
-        y : pd.DataFrame
-            dataframe with output predictions
-
-        Returns
-        -------
-        pd.DataFrame
-            postprocessed dataframe
-
-        """
-        return self.aggregator_.transform(y)
-
-    @classmethod
-    def get_test_params(cls, parameter_set="default") -> List[dict[str, Any]]:
-        """Params to be used in sktime unit tests.
-
-        Parameters
-        ----------
-        parameter_set : str, optional
-            The parameter set to be used (ignored in this implementation)
-
-        Returns
-        -------
-        List[dict[str, int]]
-            A list of dictionaries containing the test parameters.
-        """
-        return [
-            {
-                "optimizer_steps": 1,
-                "inference_method": "map",
-            },
-            {
-                "inference_method": "mcmc",
-                "mcmc_samples": 1,
-                "mcmc_warmup": 1,
-                "mcmc_chains": 1,
-            },
-        ]
