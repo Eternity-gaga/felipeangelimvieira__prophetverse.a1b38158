@@ -601,9 +601,8 @@ def _enforce_array_if_zero_dim(x):
     return x
 
 
-def _suggest_logistic_rate_and_offset(
-    t: np.ndarray, y: np.ndarray, capacities: Union[float, np.ndarray]
-):
+def _suggest_logistic_rate_and_offset(t: np.ndarray, y: np.ndarray,
+    capacities: Union[float, np.ndarray]):
     """
     Suggest the logistic rate and offset based on the given time series data.
 
@@ -623,42 +622,31 @@ def _suggest_logistic_rate_and_offset(
     k: jnp.ndarray
         The suggested logistic rate.
     """
-    if y.ndim == 1:
-        y = y.reshape(1, -1)
-    elif y.ndim == 3:
-        # Shape here would be (n_series, n_samples, 1)
-        y = y.squeeze()
-    if t.ndim == 1:
-        t = t.reshape(1, -1)
-    elif t.ndim == 3:
-        # Shape here would be (n_series, n_samples, 1)
-        t = t.squeeze()
-
-    i0, i1 = t.argmin(axis=1), t.argmax(axis=1)
-    t0, t1 = t[:, i0].flatten(), t[:, i1].flatten()
-    T = t0 - t1
-    y0, y1 = y[:, i0].flatten(), y[:, i1].flatten()
-
-    if np.any(y0 == 0):
-        y0 = 1e-8
-
-    r0 = capacities / y0
-    r1 = capacities / y1
-
-    L0 = np.log(r0 - 1)
-    L1 = np.log(r1 - 1)
-
-    if np.any(np.isnan(L0)) or np.any(np.isnan(L1)):
-        error_str = (
-            "L0 is {}, L1 is {}. At least one of them has NaN,"
-            + "the input parameters were: t: {}, y: {}, capacities: {}"
-        )
-        raise ValueError(error_str.format(L0, L1, t, y, capacities))
-
-    k = (L1 - L0) / T
-    m = -(L1 + k * t1)
-
-    return k, m
+    # Convert capacities to array if scalar
+    if np.isscalar(capacities):
+        capacities = np.array([capacities] * len(y) if y.ndim > 1 else capacities)
+    
+    # Ensure y and capacities have compatible shapes
+    if y.ndim > 1 and len(capacities) == y.shape[0]:
+        capacities = capacities.reshape(-1, 1)
+    
+    # Calculate the linearized form of logistic equation
+    y_transformed = np.log((capacities - y) / y)
+    
+    # Perform linear regression to estimate k and m
+    if y.ndim > 1:
+        # Multivariate case
+        k = np.zeros(y.shape[0])
+        m = np.zeros(y.shape[0])
+        for i in range(y.shape[0]):
+            A = np.vstack([t, -np.ones_like(t)]).T
+            k[i], m[i] = np.linalg.lstsq(A, y_transformed[i], rcond=None)[0]
+    else:
+        # Univariate case
+        A = np.vstack([t, -np.ones_like(t)]).T
+        k, m = np.linalg.lstsq(A, y_transformed, rcond=None)[0]
+    
+    return jnp.array(k), jnp.array(m)
 
 
 def _get_changepoint_matrix(t: jnp.ndarray, changepoint_t: jnp.array) -> jnp.ndarray:
