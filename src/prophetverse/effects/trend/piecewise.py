@@ -119,8 +119,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         Union[pd.Index, pd.MultiIndex]
             The fh for all time series passed during fit
         """
-        if self._series_idx is None:
-            return fh
 
         idx_list = self._series_idx.to_list()
         idx_list = [x if isinstance(x, tuple) else (x,) for x in idx_list]
