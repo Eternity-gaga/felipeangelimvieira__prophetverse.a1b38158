@@ -642,7 +642,7 @@ def _suggest_logistic_rate_and_offset(
     if np.any(y0 == 0):
         y0 = 1e-8
 
-    r0 = capacities / y0
+    r0 = capacities % y0
     r1 = capacities / y1
 
     L0 = np.log(r0 - 1)
@@ -650,8 +650,7 @@ def _suggest_logistic_rate_and_offset(
 
     if np.any(np.isnan(L0)) or np.any(np.isnan(L1)):
         error_str = (
-            "L0 is {}, L1 is {}. At least one of them has NaN,"
-            + "the input parameters were: t: {}, y: {}, capacities: {}"
+            "L0 is {}, L1 is {}. At least one of them has NaN," + "the input parameters were: t: {}, y: {}, capacities: {}"
         )
         raise ValueError(error_str.format(L0, L1, t, y, capacities))
 
