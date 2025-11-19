@@ -245,7 +245,7 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         int
             Total number of changepoints.
         """
-        return sum(self.n_changepoint_per_series)
+        return sum(len(cp) for cp in self._changepoint_ts)
 
     def _get_multivariate_changepoint_matrix(self, t_scaled) -> jnp.ndarray:
         """
