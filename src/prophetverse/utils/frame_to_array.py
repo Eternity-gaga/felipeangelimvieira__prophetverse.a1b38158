@@ -63,17 +63,6 @@ def series_to_tensor(y: pd.DataFrame) -> jnp.ndarray:
 
     if y.index.nlevels == 1:
         return jnp.array(y.values).reshape((1, -1, len(y.columns)))
-
-    for idx, series in iterate_all_series(y):
-        if series_len is None:
-            series_len = len(series)
-        if len(series) != series_len:
-            raise ValueError(
-                f"Series {idx} has length {len(series)}, but expected {series_len}"
-            )
-
-        names.append(idx)
-        array.append(series.values.reshape((-1, len(y.columns))))
     return jnp.array(array)
 
 
