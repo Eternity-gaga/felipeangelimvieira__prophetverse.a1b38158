@@ -87,15 +87,10 @@ def multivariate_model(
             )
 
 
-def univariate_model(
-    y,
-    trend_model: BaseEffect,
-    trend_data: Dict[str, jnp.ndarray],
-    data: Optional[Dict[str, jnp.ndarray]] = None,
-    exogenous_effects: Optional[Dict[str, BaseEffect]] = None,
-    noise_scale=0.5,
-    **kwargs,
-):
+def univariate_model(y, trend_model: BaseEffect, trend_data: Dict[str, jnp.
+    ndarray], data: Optional[Dict[str, jnp.ndarray]]=None,
+    exogenous_effects: Optional[Dict[str, BaseEffect]]=None, noise_scale=
+    0.5, **kwargs):
     """
     Define the Prophet-like model for univariate timeseries.
 
@@ -114,15 +109,12 @@ def univariate_model(
         data=data,
         exogenous_effects=exogenous_effects,
     )
-    mean = numpyro.deterministic("mean", mean)
-    noise_scale = numpyro.sample("noise_scale", dist.HalfNormal(noise_scale))
 
-    with numpyro.plate("data", len(mean), dim=-2):
-        numpyro.sample(
-            "obs",
-            dist.Normal(mean.reshape((-1, 1)), noise_scale),
-            obs=y,
-        )
+    mean = numpyro.deterministic("mean", mean)
+    std_observation = numpyro.sample("std_observation", dist.HalfNormal(noise_scale))
+
+    with numpyro.plate("time", len(mean), dim=-2):
+        numpyro.sample("obs", dist.Normal(mean, std_observation), obs=y)
 
 
 def univariate_gamma_model(
