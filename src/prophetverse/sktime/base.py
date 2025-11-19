@@ -1255,26 +1255,16 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         ValueError
             If the type of the object is not valid.
         """
-        exogenous_effects = (
-            [] if self.exogenous_effects is None else self.exogenous_effects
-        )
         if isinstance(other, BaseEffect):
-            new_obj = self.clone()
-            return new_obj.set_params(trend=other)
-        if isinstance(other, tuple):
+            effect_name = f"effect_{len(self._exogenous_effects)}"
+            new_effects = self._exogenous_effects + [(effect_name, other, ".*")]
+        elif isinstance(other, (tuple, list)):
+            if len(other) != 3:
+                raise ValueError("Tuple/list must have 3 elements: (name, effect, regex)")
+            new_effects = self._exogenous_effects + [tuple(other)]
+        elif isinstance(other, BaseInferenceEngine):
+            return self.clone(inference_engine=other)
+        else:
+            raise ValueError(f"Invalid type for right shift: {type(other)}")
 
-            assert len(other) == 3
-            assert isinstance(other[1], BaseEffect)
-
-            new_obj = self.clone()
-            return new_obj.set_params(exogenous_effects=[*exogenous_effects, other])
-
-        if isinstance(other, list):
-            new_obj = self.clone()
-            return new_obj.set_params(exogenous_effects=[*exogenous_effects, *other])
-
-        if isinstance(other, BaseInferenceEngine):
-            new_obj = self.clone()
-            return new_obj.set_params(inference_engine=other)
-
-        raise ValueError("Invalid type for right shift operator")
+        return self.clone(exogenous_effects=new_effects)
