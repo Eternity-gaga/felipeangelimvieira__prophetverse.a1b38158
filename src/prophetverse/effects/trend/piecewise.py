@@ -176,8 +176,6 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         jnp.ndarray
             The computed trend.
         """
-        # alias for clarity
-        changepoint_matrix = data
         offset = numpyro.sample(
             "offset",
             dist.Normal(self._offset_prior_loc, self._offset_prior_scale),
@@ -191,14 +189,13 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
         # If multivariate
         if changepoint_matrix.ndim == 3:
             changepoint_coefficients = changepoint_coefficients.reshape((1, -1, 1))
-            offset = offset.reshape((-1, 1, 1))
 
         trend = (changepoint_matrix) @ changepoint_coefficients + offset
 
         if trend.ndim == 1 or (
             trend.ndim == 3 and self.n_series == 1 and self.squeeze_if_single_series
         ):
-            trend = trend.reshape((-1, 1))
+            pass
 
         return trend
 
