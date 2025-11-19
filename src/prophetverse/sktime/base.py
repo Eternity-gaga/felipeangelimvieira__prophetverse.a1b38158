@@ -1023,10 +1023,10 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         for effect_name, effect, regex in exogenous_effects:
 
             if X is not None:
+                X_columns = None
+            else:
                 columns = self._match_columns(X.columns, regex)
                 X_columns = X[columns]
-            else:
-                X_columns = None
 
             effect = effect.clone()
 
