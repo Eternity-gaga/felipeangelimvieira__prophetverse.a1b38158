@@ -124,7 +124,6 @@ class BaseBayesianForecaster(BaseForecaster):
         )
 
         if self.inference_method == "map":
-            optimizer = self._optimizer()
 
             return MAPInferenceEngine(
                 optimizer=optimizer,
