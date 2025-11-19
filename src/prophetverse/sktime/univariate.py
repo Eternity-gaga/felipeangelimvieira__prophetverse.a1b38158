@@ -31,7 +31,7 @@ _LIKELIHOOD_MODEL_MAP = {
 _DISCRETE_LIKELIHOODS = ["negbinomial"]
 
 
-class Prophetverse(BaseProphetForecaster):
+class Prophetverse():
     """Univariate ``Prophetverse`` forecaster, with support for multiple likelihoods.
 
     Differences to facebook's prophet:
