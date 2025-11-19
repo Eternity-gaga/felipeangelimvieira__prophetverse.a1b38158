@@ -345,7 +345,7 @@ class Prophetverse(BaseProphetForecaster):
         )
 
     @classmethod
-    def get_test_params(cls, parameter_set="default"):  # pragma: no cover
+    def get_test_params(cls, parameter_set='default'):
         """Params to be used in sktime unit tests.
 
         Parameters
@@ -358,23 +358,32 @@ class Prophetverse(BaseProphetForecaster):
         List[dict[str, int]]
             A list of dictionaries containing the test parameters.
         """
-        from prophetverse.effects.trend import FlatTrend
-        from prophetverse.engine import MCMCInferenceEngine
-
-        params = [
+        return [
             {
-                "optimizer_steps": 1,
-                "inference_method": "map",
+                "trend": "linear",
+                "likelihood": "normal",
+                "mcmc_samples": 10,
+                "mcmc_warmup": 5,
+                "mcmc_chains": 1,
+                "optimizer_steps": 10,
             },
             {
-                "inference_engine": MCMCInferenceEngine(
-                    num_chains=1, num_samples=1, num_warmup=1
-                ),
-                "trend": FlatTrend(),
+                "trend": "logistic",
+                "likelihood": "gamma",
+                "mcmc_samples": 10,
+                "mcmc_warmup": 5,
+                "mcmc_chains": 1,
+                "optimizer_steps": 10,
+            },
+            {
+                "trend": "logistic",
+                "likelihood": "negbinomial",
+                "mcmc_samples": 10,
+                "mcmc_warmup": 5,
+                "mcmc_chains": 1,
+                "optimizer_steps": 10,
             },
         ]
-
-        return params
 
 
 class Prophet(Prophetverse):
