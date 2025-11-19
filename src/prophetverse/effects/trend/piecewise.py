@@ -220,8 +220,7 @@ class PiecewiseLinearTrend(TrendEffectMixin, BaseEffect):
 
         # If only one series, remove the first dimension
         if changepoint_matrix.shape[0] == 1:
-            if self.squeeze_if_single_series:
-                changepoint_matrix = changepoint_matrix[0]
+            pass
 
         return changepoint_matrix
 
