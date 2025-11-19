@@ -640,9 +640,6 @@ class BaseBayesianForecaster(BaseForecaster):
         """
         if self._likelihood_is_discrete:
             return y
-
-        if isinstance(self._scale, float):
-            return y * self._scale
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
         return y * scale_for_each_obs
 
