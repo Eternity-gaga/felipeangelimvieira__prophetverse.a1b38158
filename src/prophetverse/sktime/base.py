@@ -168,9 +168,6 @@ class BaseBayesianForecaster(BaseForecaster):
         optimizer_name = self.optimizer_name
         rng_key = self.rng_key
 
-        if rng_key is None:
-            rng_key = jax.random.PRNGKey(24)
-
         if optimizer_kwargs is None:
             optimizer_kwargs = {"step_size": 1e-4}
         if optimizer_name is None:
@@ -575,7 +572,7 @@ class BaseBayesianForecaster(BaseForecaster):
             # Map any values that are 0 to 1
             self._scale = self._scale.replace(0, 1)
 
-    def _scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
+    def _scale_y(self, y: pd.DataFrame) ->pd.DataFrame:
         """
         Scales the input DataFrame y (divide it by the scaling factor).
 
@@ -607,7 +604,6 @@ class BaseBayesianForecaster(BaseForecaster):
 
         if isinstance(self._scale, float):
             return y / self._scale
-
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
         return y / scale_for_each_obs
 
