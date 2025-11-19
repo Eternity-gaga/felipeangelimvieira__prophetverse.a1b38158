@@ -15,7 +15,7 @@ from prophetverse.utils import loc_bottom_series, reindex_time_series, series_to
 from ._expand_column_per_level import ExpandColumnPerLevel
 
 
-class HierarchicalProphet(BaseProphetForecaster):
+class HierarchicalProphet():
     """A Bayesian hierarchical time series forecasting model based on Meta's Prophet.
 
     This method forecasts all bottom series in a hierarchy at once, using a
