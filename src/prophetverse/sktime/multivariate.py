@@ -367,7 +367,7 @@ class HierarchicalProphet(BaseProphetForecaster):
 
         return self.aggregator_.transform(samples)
 
-    def _filter_series_tuples(self, levels: List[Tuple]) -> List[Tuple]:
+    def _filter_series_tuples(self, levels: List[Tuple]) ->List[Tuple]:
         """Filter series tuples, returning only series of interest.
 
         Since this class performs a bottom-up aggregation, we are only interested in the
@@ -384,11 +384,21 @@ class HierarchicalProphet(BaseProphetForecaster):
         List[Tuple]
             The same object as `levels`, but with only the bottom levels.
         """
-        # Make it a tuple for consistency
-        if not isinstance(levels[0], (tuple, list)):
-            levels = [(idx,) for idx in levels]
-
-        bottom_levels = [idx for idx in levels if idx[-1] != "__total"]
+        if not levels:
+            return []
+    
+        # Convert to list of tuples if not already
+        levels = [tuple(level) if not isinstance(level, tuple) else level for level in levels]
+    
+        # Find all possible prefixes (parent nodes)
+        all_prefixes = set()
+        for level in levels:
+            for i in range(1, len(level)):
+                all_prefixes.add(level[:i])
+    
+        # Bottom levels are those that aren't prefixes of any other level
+        bottom_levels = [level for level in levels if level not in all_prefixes]
+    
         return bottom_levels
 
     @property
