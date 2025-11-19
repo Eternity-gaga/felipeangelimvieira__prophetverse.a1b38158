@@ -152,13 +152,9 @@ class MAPInferenceEngine(BaseInferenceEngine):
         MAPInferenceEngineError
             If the last loss is NaN.
         """
-        losses = run_results.losses
-        if jnp.isnan(losses)[-1]:
-            msg = "NaN losses in MAPInferenceEngine."
-            msg += " Try decreasing the learning rate or changing the model specs."
-            msg += " If the problem persists, please open an issue at"
-            msg += " https://github.com/felipeangelimvieira/prophetverse"
-            raise MAPInferenceEngineError(msg)
+        """TODO: Implement this function"""
+        if jnp.isnan(run_results.losses[-1]):
+            raise MAPInferenceEngineError("NaN loss encountered during optimization")
 
     def _predict(self, **kwargs):
         """
