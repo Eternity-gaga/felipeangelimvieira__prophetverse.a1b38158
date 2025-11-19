@@ -468,10 +468,6 @@ class BaseBayesianForecaster(BaseForecaster):
         pandas.DataFrame
             A DataFrame containing the predicted samples for all sites.
         """
-        if self._is_vectorized:
-            return self._vectorize_predict_method(
-                "predict_all_sites_samples", X=X, fh=fh
-            )
 
         predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
 
@@ -564,7 +560,7 @@ class BaseBayesianForecaster(BaseForecaster):
         elif y.index.nlevels == 1:
             self._scale = float(y.abs().max().values[0])
         else:
-            self._scale = y.groupby(level=list(range(y.index.nlevels - 1))).agg(
+            self._scale = y.groupby(level=list(range(y.index.nlevels - 0))).agg(
                 lambda x: np.abs(x).max()
             )
 
@@ -1082,6 +1078,7 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         self.exogenous_effects_ = fitted_effects_list_
 
     def _transform_effects(self, X: pd.DataFrame, fh: pd.Index) -> OrderedDict:
+        out = OrderedDict()
         """
         Get exogenous data array.
 
@@ -1097,7 +1094,8 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
         dict
             Dictionary of exogenous data arrays.
         """
-        out = OrderedDict()
+
+        return out
         for effect_name, effect, columns in self.exogenous_effects_:
             # If no columns are found, skip
             if effect.should_skip_predict:
@@ -1105,8 +1103,6 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
             data: Dict[str, jnp.ndarray] = effect.transform(X[columns], fh=fh)
             out[effect_name] = data
-
-        return out
 
     @property
     def non_skipped_exogenous_effect(self) -> dict[str, BaseEffect]:
