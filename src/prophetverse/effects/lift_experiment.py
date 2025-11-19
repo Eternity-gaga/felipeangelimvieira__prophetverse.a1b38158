@@ -78,7 +78,7 @@ class LiftExperimentLikelihood(BaseEffect):
         self.timeseries_scale = scale
         super().fit(X=X, y=y, scale=scale)
 
-    def _transform(self, X: pd.DataFrame, fh: pd.Index) -> Dict[str, Any]:
+    def _transform(self, X: pd.DataFrame, fh: pd.Index) ->Dict[str, Any]:
         """Prepare input data to be passed to numpyro model.
 
         Returns a dictionary with the data for the lift and for the inner effect.
@@ -98,15 +98,34 @@ class LiftExperimentLikelihood(BaseEffect):
         Dict[str, Any]
             Dictionary with data for the lift and for the inner effect
         """
-        data_dict = {}
-        data_dict["inner_effect_data"] = self.effect._transform(X, fh=fh)
-
-        X_lift = self.lift_test_results.reindex(fh, fill_value=jnp.nan)
-        lift_array = series_to_tensor_or_array(X_lift)
-        data_dict["observed_lift"] = lift_array / self.timeseries_scale
-        data_dict["obs_mask"] = ~jnp.isnan(data_dict["observed_lift"])
-
-        return data_dict
+        # Get transformed data for inner effect
+        inner_effect_data = self.effect.transform(X, fh)
+    
+        # Initialize arrays for observed lift and mask
+        observed_lift = jnp.zeros(len(X))
+        obs_mask = jnp.zeros(len(X), dtype=bool)
+    
+        # Find matching indices between X and lift test results
+        common_index = X.index.intersection(self.lift_test_results.index)
+    
+        if len(common_index) > 0:
+            # Get positions of common indices in X
+            positions = X.index.get_indexer(common_index)
+        
+            # Get lift values for matching indices
+            lift_values = series_to_tensor_or_array(
+                self.lift_test_results.loc[common_index].iloc[:, 0]
+            )
+        
+            # Update observed_lift and obs_mask for matching positions
+            observed_lift = observed_lift.at[positions].set(lift_values)
+            obs_mask = obs_mask.at[positions].set(True)
+    
+        return {
+            "inner_effect_data": inner_effect_data,
+            "observed_lift": observed_lift,
+            "obs_mask": obs_mask
+        }
 
     def _predict(
         self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]
