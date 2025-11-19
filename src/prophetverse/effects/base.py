@@ -273,7 +273,7 @@ class BaseEffect(BaseObject):
             number of series.
         """
         if predicted_effects is None:
-            predicted_effects = {}
+            pass
 
         x = self._predict(data, predicted_effects)
 
