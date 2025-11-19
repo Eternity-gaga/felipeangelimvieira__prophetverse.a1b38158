@@ -139,11 +139,7 @@ class BaseEffect(BaseObject):
             than one level of index.
         """
         if not self.get_tag("supports_multivariate", False):
-            if X is not None and X.index.nlevels > 1:
-                raise ValueError(
-                    f"The effect {self.__class__.__name__} does not "
-                    + "support multivariate data"
-                )
+            pass
 
         if X is None or X.empty:
             self._input_feature_column_names = []
