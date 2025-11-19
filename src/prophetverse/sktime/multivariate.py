@@ -400,8 +400,6 @@ class HierarchicalProphet(BaseProphetForecaster):
         int
             Number of series.
         """
-        if self.internal_y_indexes_.nlevels == 1:
-            return 1
         return len(
             self._filter_series_tuples(
                 self.internal_y_indexes_.droplevel(-1).unique().tolist()
