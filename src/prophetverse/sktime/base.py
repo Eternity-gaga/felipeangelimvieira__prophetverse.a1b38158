@@ -315,7 +315,7 @@ class BaseBayesianForecaster(BaseForecaster):
 
         return self._postprocess_output(y_pred)
 
-    def predict_all_sites(self, fh: ForecastingHorizon, X: pd.DataFrame = None):
+    def predict_all_sites(self, fh: ForecastingHorizon, X: pd.DataFrame=None):
         """
         Predicts the values for all sites.
 
@@ -336,12 +336,21 @@ class BaseBayesianForecaster(BaseForecaster):
             A DataFrame containing the predicted values for all sites, with the site
             names as columns and the forecast horizon as the index.
         """
-        deprecation_warning(
-            "predict_all_sites",
-            "0.5.0",
-            "Use the `predict_components` method instead.",
-        )
-        return self.predict_components(fh=fh, X=X)
+        if self._is_vectorized:
+            return self._vectorize_predict_method("predict_all_sites", X=X, fh=fh)
+
+        fh_as_index = self.fh_to_index(fh)
+        predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
+
+        out = pd.DataFrame(
+            data={
+                site: data.mean(axis=0).flatten()
+                for site, data in predictive_samples_.items()
+            },
+            index=self.periodindex_to_multiindex(fh_as_index),
+        ).sort_index()
+
+        return self._inv_scale_y(out)
 
     def predict_components(self, fh: ForecastingHorizon, X: pd.DataFrame = None):
         """
