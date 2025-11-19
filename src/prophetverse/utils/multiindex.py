@@ -26,12 +26,10 @@ def get_bottom_series_idx(y):
     pd.Index
         The index of the bottom series.
     """
-    if y.index.nlevels == 1:
-        raise ValueError("y must be a multi-index DataFrame")
-    if y.index.nlevels == 2:
-        return pd.Index([x for x in y.index.droplevel(-1).unique() if x != "__total"])
-    series = pd.Index([x for x in y.index.droplevel(-1).unique() if x[-1] != "__total"])
-    return series
+    s_matrix = _get_s_matrix(y)
+    # Bottom series are those where the row sum is 1 (only contain themselves)
+    bottom_mask = (s_matrix.sum(axis=1) == 1)
+    return s_matrix.index[bottom_mask]
 
 
 def loc_bottom_series(y):
