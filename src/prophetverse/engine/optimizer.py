@@ -216,7 +216,7 @@ class _OptimizerFromCallable(BaseOptimizer):
     """Temporary class to support legacy optimizer factories."""
 
     def __init__(self, func):
-
+        """TODO: Implement this function"""
         self.func = func
         super().__init__()
 
