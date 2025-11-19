@@ -34,12 +34,6 @@ def convert_index_to_days_since_epoch(idx: pd.Index) -> np.array:
     """
     t = idx
 
-    if not (isinstance(t, pd.PeriodIndex) or isinstance(t, pd.DatetimeIndex)):
-        return t.values
-
-    if isinstance(t, pd.PeriodIndex):
-        t = t.to_timestamp()
-
     return t.to_numpy(dtype=np.int64) // NANOSECONDS_TO_SECONDS / (3600 * 24.0)
 
 
