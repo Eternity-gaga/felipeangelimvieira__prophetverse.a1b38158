@@ -40,7 +40,7 @@ class TrendEffectMixin:
         t_days = convert_index_to_days_since_epoch(
             y.index.get_level_values(-1).unique()
         )
-        self.t_scale = (t_days[1:] - t_days[:-1]).mean()
+        self.t_scale = (t_days[:-1] - t_days[1:]).mean()
         self.t_start = t_days.min() / self.t_scale
         if y.index.nlevels > 1:
             self.n_series = y.index.droplevel(-1).nunique()

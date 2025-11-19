@@ -575,7 +575,7 @@ class BaseBayesianForecaster(BaseForecaster):
             # Map any values that are 0 to 1
             self._scale = self._scale.replace(0, 1)
 
-    def _scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
+    def _scale_y(self, y: pd.DataFrame) ->pd.DataFrame:
         """
         Scales the input DataFrame y (divide it by the scaling factor).
 
@@ -607,7 +607,6 @@ class BaseBayesianForecaster(BaseForecaster):
 
         if isinstance(self._scale, float):
             return y / self._scale
-
         scale_for_each_obs = self._scale.loc[y.index.droplevel(-1)].values
         return y / scale_for_each_obs
 
@@ -772,7 +771,8 @@ class BaseBayesianForecaster(BaseForecaster):
         """
         return list(self.distributions_.keys())
 
-    def plot_trace(self, *, figsize=(15, 25), compact=True, var_names=None, **kwargs):
+    def plot_trace(self, *, figsize=(15, 25), compact=True, var_names=None, **
+        kwargs):
         """
         Plot trace of the MCMC samples using Arviz.
 
@@ -791,17 +791,25 @@ class BaseBayesianForecaster(BaseForecaster):
             Arviz plot trace figure.
         """
         import arviz as az
-
-        if var_names is None:
-            var_names = self.var_names
-
-        return az.plot_trace(
-            az.from_numpyro(self.inference_engine_.mcmc_),
+    
+        # Convert posterior samples to InferenceData
+        posterior_samples = self.posterior_samples_
+        if posterior_samples is None:
+            raise ValueError("No posterior samples available. Fit the model first.")
+    
+        # Create InferenceData object
+        inference_data = az.from_dict(posterior=posterior_samples)
+    
+        # Plot trace
+        axes = az.plot_trace(
+            inference_data,
             var_names=var_names,
-            filter_vars="regex",
             compact=compact,
             figsize=figsize,
+            **kwargs
         )
+    
+        return axes.ravel()[0].figure
 
     @property
     def site_names(self) -> list[Any]:

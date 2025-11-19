@@ -96,7 +96,7 @@ def series_to_tensor_or_array(y: pd.DataFrame) -> jnp.ndarray:
     return series_to_tensor(y)
 
 
-def extract_timetensor_from_dataframe(df: pd.DataFrame) -> jnp.array:
+def extract_timetensor_from_dataframe(df: pd.DataFrame) ->jnp.array:
     """
     Extract the time array from a pandas DataFrame.
 
@@ -110,14 +110,8 @@ def extract_timetensor_from_dataframe(df: pd.DataFrame) -> jnp.array:
     jnp.ndarray
         The JAX tensor representing the time array.
     """
-    return series_to_tensor(
-        pd.DataFrame(
-            index=df.index,
-            data={
-                "t": convert_index_to_days_since_epoch(df.index.get_level_values(-1))
-            },
-        )
-    )
+    time_array = convert_index_to_days_since_epoch(df.index)
+    return jnp.array(time_array)
 
 
 def convert_dataframe_to_tensors(df: pd.DataFrame) -> Tuple[jnp.array, jnp.array]:
