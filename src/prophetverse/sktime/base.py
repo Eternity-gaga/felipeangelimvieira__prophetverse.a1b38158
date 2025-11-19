@@ -561,19 +561,19 @@ class BaseBayesianForecaster(BaseForecaster):
         """
         if self.scale is not None:
             self._scale = self.scale
-        elif y.index.nlevels == 1:
-            self._scale = float(y.abs().max().values[0])
-        else:
-            self._scale = y.groupby(level=list(range(y.index.nlevels - 1))).agg(
-                lambda x: np.abs(x).max()
-            )
+            return
 
-        if isinstance(self._scale, (float, int)):
-            if self._scale == 0:
-                self._scale = 1
-        elif isinstance(self._scale, (pd.Series, pd.DataFrame)):
-            # Map any values that are 0 to 1
-            self._scale = self._scale.replace(0, 1)
+        if y.index.nlevels == 1:
+            # Single time series case
+            self._scale = y.abs().max().values[0]
+        else:
+            # Hierarchical time series case
+            # Group by all levels except the last (time) level
+            group_levels = list(range(y.index.nlevels - 1))
+            self._scale = y.groupby(level=group_levels).apply(lambda x: x.abs().max())
+            # Convert to Series if it's a DataFrame with one column
+            if isinstance(self._scale, pd.DataFrame):
+                self._scale = self._scale.iloc[:, 0]
 
     def _scale_y(self, y: pd.DataFrame) -> pd.DataFrame:
         """
