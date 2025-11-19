@@ -47,24 +47,19 @@ class MCMCInferenceEngine(BaseInferenceEngine):
     samples_ : Dict[str, np.ndarray]
         The MCMC samples obtained from MCMC.
     """
+    _tags = {'inference_method': 'mcmc'}
 
-    _tags = {
-        "inference_method": "mcmc",
-    }
-
-    def __init__(
-        self,
-        num_samples=1000,
-        num_warmup=200,
-        num_chains=1,
-        dense_mass=False,
-        rng_key=None,
-    ):
+    def __init__(self, num_samples=1000, num_warmup=200, num_chains=1,
+        dense_mass=False, rng_key=None):
         self.num_samples = num_samples
         self.num_warmup = num_warmup
         self.num_chains = num_chains
         self.dense_mass = dense_mass
-        super().__init__(rng_key)
+        self.rng_key = rng_key
+        self.mcmc_ = None
+        self.posterior_samples_ = None
+        self.samples_predictive_ = None
+        self.samples_ = None
 
     def _infer(self, **kwargs):
         """
@@ -80,36 +75,23 @@ class MCMCInferenceEngine(BaseInferenceEngine):
         self
             The MCMCInferenceEngine object.
         """
-
-        def get_posterior_samples(
-            rng_key,
-            model,
-            dense_mass,
-            init_strategy,
-            num_samples,
-            num_warmup,
-            num_chains,
-            **kwargs
-        ) -> MCMC:
-            mcmc_ = MCMC(
-                NUTS(model, dense_mass=dense_mass, init_strategy=init_strategy),
-                num_samples=num_samples,
-                num_warmup=num_warmup,
-                num_chains=num_chains,
-            )
-            mcmc_.run(rng_key, **kwargs)
-            return mcmc_.get_samples()
-
-        self.posterior_samples_ = get_posterior_samples(
-            self._rng_key,
-            self.model_,
-            self.dense_mass,
+        nuts_kernel = NUTS(
+            self.model,
             init_strategy=init_to_mean,
+            dense_mass=self.dense_mass
+        )
+        
+        self.mcmc_ = MCMC(
+            nuts_kernel,
             num_samples=self.num_samples,
             num_warmup=self.num_warmup,
-            num_chains=self.num_chains,
-            **kwargs
+            num_chains=self.num_chains
         )
+        
+        self.mcmc_.run(self.rng_key, **kwargs)
+        self.samples_ = self.mcmc_.get_samples()
+        self.posterior_samples_ = self.samples_
+        
         return self
 
     def _predict(self, **kwargs):
@@ -126,9 +108,6 @@ class MCMCInferenceEngine(BaseInferenceEngine):
         Dict[str, np.ndarray]
             The predictive samples.
         """
-        predictive = Predictive(
-            self.model_, self.posterior_samples_, num_samples=self.num_samples
-        )
-
-        self.samples_predictive_ = predictive(self._rng_key, **kwargs)
+        predictive = Predictive(self.model, posterior_samples=self.samples_)
+        self.samples_predictive_ = predictive(self.rng_key, **kwargs)
         return self.samples_predictive_
