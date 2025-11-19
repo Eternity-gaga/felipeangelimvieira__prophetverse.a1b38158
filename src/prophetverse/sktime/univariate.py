@@ -325,9 +325,6 @@ class Prophetverse(BaseProphetForecaster):
         fh_dates = self.fh_to_index(fh)
         fh_as_index = pd.Index(list(fh_dates.to_numpy()))
 
-        if X is None:
-            X = pd.DataFrame(index=fh_as_index)
-
         if self.feature_transformer is not None:
             X = self.feature_transformer.transform(X)
 
