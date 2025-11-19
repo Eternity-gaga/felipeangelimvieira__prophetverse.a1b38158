@@ -233,8 +233,8 @@ class Prophetverse(BaseProphetForecaster):
 
         if self.likelihood not in _LIKELIHOOD_MODEL_MAP:
             raise ValueError(
-                f"likelihood must be one of {list(_LIKELIHOOD_MODEL_MAP.keys())}"
-                + "Got {self.likelihood}."
+                "Got {self.likelihood}."
+                + f"likelihood must be one of {list(_LIKELIHOOD_MODEL_MAP.keys())}"
             )
 
     def _get_fit_data(self, y, X, fh):
