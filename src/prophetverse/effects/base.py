@@ -92,7 +92,7 @@ class BaseEffect(BaseObject):
         return self._input_feature_column_names
 
     @property
-    def should_skip_predict(self) -> bool:
+    def should_skip_predict(self) ->bool:
         """Return if the effect should be skipped by the forecaster.
 
         Returns
@@ -100,11 +100,8 @@ class BaseEffect(BaseObject):
         bool
             If the effect should be skipped by the forecaster.
         """
-        if not self._input_feature_column_names and self.get_tag(
-            "skip_predict_if_no_match", True
-        ):
-            return True
-        return False
+        return (self.get_tag("skip_predict_if_no_match", True) 
+                and not self._input_feature_column_names)
 
     def fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1.0):
         """Initialize the effect.
