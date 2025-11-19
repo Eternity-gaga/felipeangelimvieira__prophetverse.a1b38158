@@ -452,6 +452,15 @@ class BaseBayesianForecaster(BaseForecaster):
         return self.predict_component_samples(fh=fh, X=X)
 
     def predict_component_samples(self, fh, X=None):
+        if self._is_vectorized:
+            return self._vectorize_predict_method(
+                "predict_all_sites_samples", X=X, fh=fh
+            )
+
+        fh_as_index = self.fh_to_index(fh)
+
+        predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
+        dfs = []
         """
         Predicts samples for all sites.
 
@@ -468,15 +477,6 @@ class BaseBayesianForecaster(BaseForecaster):
         pandas.DataFrame
             A DataFrame containing the predicted samples for all sites.
         """
-        if self._is_vectorized:
-            return self._vectorize_predict_method(
-                "predict_all_sites_samples", X=X, fh=fh
-            )
-
-        predictive_samples_ = self._get_predictive_samples_dict(fh=fh, X=X)
-
-        fh_as_index = self.fh_to_index(fh)
-        dfs = []
         for site, data in predictive_samples_.items():
 
             idxs = self.periodindex_to_multiindex(fh_as_index)
