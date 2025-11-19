@@ -338,8 +338,7 @@ class BaseAdditiveOrMultiplicativeEffect(BaseEffect):
 
         if effect_mode not in ["additive", "multiplicative"]:
             raise ValueError(
-                f"Invalid effect mode: {effect_mode}. "
-                + "Effect mode must be 'additive' or 'multiplicative'."
+                f"Invalid effect mode: {effect_mode}. " + "Effect mode must be 'additive' or 'multiplicative'."
             )
 
         super().__init__()
@@ -366,15 +365,8 @@ class BaseAdditiveOrMultiplicativeEffect(BaseEffect):
             multivariate timeseries, where T is the number of timepoints and N is the
             number of series.
         """
-        if predicted_effects is None:
-            raise ValueError(
-                "BaseAdditiveOrMultiplicativeEffect requires trend in"
-                + " predicted_effects"
-            )
 
         trend = predicted_effects["trend"]
-        if trend.ndim == 1:
-            trend = trend.reshape((-1, 1))
 
         x = super().predict(data=data, predicted_effects=predicted_effects)
         x = x.reshape(trend.shape)
