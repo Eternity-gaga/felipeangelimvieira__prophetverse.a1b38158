@@ -71,20 +71,15 @@ class BaseEffect(BaseObject):
         names. If the tag is True and there are no input feature columns names, the
         effect should be skipped during prediction.
     """
+    _tags = {'supports_multivariate': False, 'skip_predict_if_no_match': 
+        True, 'filter_indexes_with_forecating_horizon_at_transform': True}
 
-    _tags = {
-        "supports_multivariate": False,
-        # If no columns are found, should
-        # _predict be skipped?
-        "skip_predict_if_no_match": True,
-        # Should only the indexes related to the forecasting horizon be passed to
-        # _transform?
-        "filter_indexes_with_forecating_horizon_at_transform": True,
-    }
-
-    def __init__(self):
-        self._input_feature_column_names: List[str] = []
-        self._is_fitted: bool = False
+    def __init__(self, id: str = "", regex: Optional[str] = None, effect_mode: EFFECT_APPLICATION_TYPE = "multiplicative"):
+        self.id = id
+        self.regex = regex
+        self.effect_mode = effect_mode
+        self._input_feature_column_names = []
+        self._is_fitted = False
 
     @property
     def input_feature_column_names(self) -> List[str]:
@@ -100,11 +95,8 @@ class BaseEffect(BaseObject):
         bool
             If the effect should be skipped by the forecaster.
         """
-        if not self._input_feature_column_names and self.get_tag(
-            "skip_predict_if_no_match", True
-        ):
-            return True
-        return False
+        return (self._tags["skip_predict_if_no_match"] and 
+                len(self._input_feature_column_names) == 0)
 
     def fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1.0):
         """Initialize the effect.
@@ -138,19 +130,15 @@ class BaseEffect(BaseObject):
             If the effect does not support multivariate data and the DataFrame has more
             than one level of index.
         """
-        if not self.get_tag("supports_multivariate", False):
-            if X is not None and X.index.nlevels > 1:
-                raise ValueError(
-                    f"The effect {self.__class__.__name__} does not "
-                    + "support multivariate data"
-                )
-
-        if X is None or X.empty:
-            self._input_feature_column_names = []
+        if not self._tags["supports_multivariate"] and y.shape[1] > 1:
+            raise ValueError("This effect does not support multivariate data")
+            
+        if self.regex is not None:
+            self._input_feature_column_names = list(X.filter(regex=self.regex).columns)
         else:
-            self._input_feature_column_names = X.columns.tolist()
-
-        self._fit(y=y, X=X, scale=scale)
+            self._input_feature_column_names = list(X.columns)
+            
+        self._fit(y, X, scale)
         self._is_fitted = True
 
     def _fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1.0):
@@ -173,11 +161,7 @@ class BaseEffect(BaseObject):
         """
         pass
 
-    def transform(
-        self,
-        X: pd.DataFrame,
-        fh: pd.Index,
-    ) -> Any:
+    def transform(self, X: pd.DataFrame, fh: pd.Index) -> Any:
         """Prepare input data to be passed to numpyro model.
 
         This method receives the Exogenous variables DataFrame and should return a
@@ -206,25 +190,14 @@ class BaseEffect(BaseObject):
             If the effect has not been fitted.
         """
         if not self._is_fitted:
-            raise ValueError("You must call fit() before calling this method")
-
-        # If apply should be skipped, return an empty dictionary
-        if self.should_skip_predict:
-            return {}
-
-        if self.get_tag("filter_indexes_with_forecating_horizon_at_transform", True):
-            # Filter when index level -1 is in fh
-            if X is not None:
-                X = X.loc[X.index.get_level_values(-1).isin(fh)]
-
-        X = X[self.input_feature_column_names]
+            raise ValueError("Effect must be fitted before transform")
+            
+        if self._tags["filter_indexes_with_forecating_horizon_at_transform"]:
+            X = X.loc[fh]
+            
         return self._transform(X, fh)
 
-    def _transform(
-        self,
-        X: pd.DataFrame,
-        fh: pd.Index,
-    ) -> Any:
+    def _transform(self, X: pd.DataFrame, fh: pd.Index) -> Any:
         """Prepare input data to be passed to numpyro model.
 
         This method receives the Exogenous variables DataFrame and should return a
@@ -247,14 +220,11 @@ class BaseEffect(BaseObject):
             Any object containing the data needed for the effect. The object will be
             passed to `predict` method as `data` argument.
         """
-        array = series_to_tensor_or_array(X)
-        return array
+        if len(self._input_feature_column_names) > 0:
+            return series_to_tensor_or_array(X[self._input_feature_column_names])
+        return None
 
-    def predict(
-        self,
-        data: Dict,
-        predicted_effects: Optional[Dict[str, jnp.ndarray]] = None,
-    ) -> jnp.ndarray:
+    def predict(self, data: Dict, predicted_effects: Optional[Dict[str, jnp.ndarray]] = None) -> jnp.ndarray:
         """Apply and return the effect values.
 
         Parameters
@@ -274,16 +244,9 @@ class BaseEffect(BaseObject):
         """
         if predicted_effects is None:
             predicted_effects = {}
+        return self._predict(data, predicted_effects)
 
-        x = self._predict(data, predicted_effects)
-
-        return x
-
-    def _predict(
-        self,
-        data: Dict,
-        predicted_effects: Dict[str, jnp.ndarray],
-    ) -> jnp.ndarray:
+    def _predict(self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]) -> jnp.ndarray:
         """Apply and return the effect values.
 
         Parameters
@@ -301,13 +264,11 @@ class BaseEffect(BaseObject):
             multivariate timeseries, where T is the number of timepoints and N is the
             number of series.
         """
-        raise NotImplementedError("Subclasses must implement _predict()")
+        raise NotImplementedError("_predict must be implemented by subclasses")
 
-    def __call__(
-        self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]
-    ) -> jnp.ndarray:
+    def __call__(self, data: Dict, predicted_effects: Dict[str, jnp.ndarray]) -> jnp.ndarray:
         """Run the processes to calculate effect as a function."""
-        return self.predict(data=data, predicted_effects=predicted_effects)
+        return self.predict(data, predicted_effects)
 
 
 class BaseAdditiveOrMultiplicativeEffect(BaseEffect):
