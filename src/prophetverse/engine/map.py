@@ -60,9 +60,6 @@ class MAPInferenceEngine(BaseInferenceEngine):
 
         self.optimizer_factory = optimizer_factory
         self.optimizer = optimizer
-        self.num_steps = num_steps
-        self.num_samples = num_samples
-        self.progress_bar = progress_bar
         self.stable_update = stable_update
         super().__init__(rng_key)
 
