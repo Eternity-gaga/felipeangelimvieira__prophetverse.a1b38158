@@ -84,12 +84,7 @@ class LinearFourierSeasonality(BaseEffect):
         X = self.fourier_features_.transform(X)
 
         if X.index.nlevels > 1 and X.index.droplevel(-1).nunique() > 1:
-            self.expand_column_per_level_ = ExpandColumnPerLevel([".*"]).fit(X=X)
             X = self.expand_column_per_level_.transform(X)  # type: ignore
-
-        self.linear_effect_ = LinearEffect(
-            prior=dist.Normal(0, self.prior_scale), effect_mode=self.effect_mode
-        )
 
         self.linear_effect_.fit(X=X, y=y, scale=scale)
 
