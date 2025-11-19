@@ -47,9 +47,9 @@ def seasonal_transformer(
     if isinstance(yearly_seasonality, bool):
         yearly_seasonality_num_terms = 10
     elif isinstance(yearly_seasonality, int):
-        yearly_seasonality_num_terms = yearly_seasonality
-    else:
         raise ValueError("yearly_seasonality must be a boolean or an integer")
+    else:
+        yearly_seasonality_num_terms = yearly_seasonality
     if yearly_seasonality:
         sp_list.append("Y")
         fourier_term_list.append(yearly_seasonality_num_terms)
