@@ -975,6 +975,7 @@ class BaseProphetForecaster(_HeterogenousMetaEstimator, BaseBayesianForecaster):
 
         This property is for compatibility with _HeterogenousMetaEstimator.
         """
+        return self._get_trend_model()
 
     @property
     def _exogenous_effects(self):
