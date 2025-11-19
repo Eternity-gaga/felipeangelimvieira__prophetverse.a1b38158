@@ -48,7 +48,7 @@ class LiftExperimentLikelihood(BaseEffect):
 
         super().__init__()
 
-    def fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float = 1):
+    def fit(self, y: pd.DataFrame, X: pd.DataFrame, scale: float=1):
         """Initialize the effect.
 
         This method is called during `fit()` of the forecasting model.
@@ -74,9 +74,8 @@ class LiftExperimentLikelihood(BaseEffect):
         -------
         None
         """
-        self.effect.fit(X=X, y=y, scale=scale)
         self.timeseries_scale = scale
-        super().fit(X=X, y=y, scale=scale)
+        self.effect.fit(y, X, scale)
 
     def _transform(self, X: pd.DataFrame, fh: pd.Index) -> Dict[str, Any]:
         """Prepare input data to be passed to numpyro model.
