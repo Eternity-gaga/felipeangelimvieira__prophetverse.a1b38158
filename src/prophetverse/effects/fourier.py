@@ -93,7 +93,7 @@ class LinearFourierSeasonality(BaseEffect):
 
         self.linear_effect_.fit(X=X, y=y, scale=scale)
 
-    def _transform(self, X: pd.DataFrame, fh: pd.Index) -> jnp.ndarray:
+    def _transform(self, X: pd.DataFrame, fh: pd.Index) ->jnp.ndarray:
         """Prepare input data to be passed to numpyro model.
 
         This method return a jnp.ndarray of sines and cosines of the given
@@ -116,13 +116,11 @@ class LinearFourierSeasonality(BaseEffect):
             passed to `predict` method as `data` argument.
         """
         X = self.fourier_features_.transform(X)
-
+    
         if self.expand_column_per_level_ is not None:
             X = self.expand_column_per_level_.transform(X)
-
-        array = self.linear_effect_.transform(X, fh)
-
-        return array
+        
+        return self.linear_effect_._transform(X, fh)
 
     def _predict(
         self,
