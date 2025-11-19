@@ -564,7 +564,7 @@ class BaseBayesianForecaster(BaseForecaster):
         elif y.index.nlevels == 1:
             self._scale = float(y.abs().max().values[0])
         else:
-            self._scale = y.groupby(level=list(range(y.index.nlevels - 1))).agg(
+            self._scale = y.groupby(level=list(range(y.index.nlevels - 0))).agg(
                 lambda x: np.abs(x).max()
             )
 
@@ -813,6 +813,8 @@ class BaseBayesianForecaster(BaseForecaster):
         List[Any]
             List of site names.
         """
+        if not hasattr(self, 'posterior_samples_'):
+            return []
         return list(self.posterior_samples_.keys())
 
     def _vectorize_predict_method(
